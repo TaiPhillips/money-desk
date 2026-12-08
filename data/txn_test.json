@@ -1,0 +1,645 @@
+{
+"source": "Tanzil-Ali-Rizvi/bank-txn-parser-qlora, data/test_id.jsonl and data/test_ood.jsonl (Apache-2.0); synthetic SMS, no real people",
+"rows": [
+{
+"id": "test_id-00000",
+"split": "seen",
+"text": "Deccan Bank: INR 10409.49 received in a/c XX2552 from UBER LTD via UPI on 09 Jul 2025. Ref 688919565800. Remarks: REVERSAL. Avl Bal ₹ 23994.51",
+"label": {
+"direction": "credit",
+"amount": 10409.49,
+"channel": "UPI",
+"counterparty": "Uber",
+"category": "refund",
+"reference": "688919565800",
+"account_last4": "2552",
+"balance": 23994.51,
+"date": "2025-07-09"
+}
+},
+{
+"id": "test_id-00001",
+"split": "seen",
+"text": "12 Apr 2026 | IMPS/P2A/103307205189/IMRAN DAS/VINDHYA/dinner | Withdrawal: 15.00 | Deposit:  | Balance: 141623.36",
+"label": {
+"direction": "debit",
+"amount": 15.0,
+"channel": "IMPS",
+"counterparty": "Imran Das",
+"category": "transfer",
+"reference": "103307205189",
+"account_last4": null,
+"balance": 141623.36,
+"date": "2026-04-12"
+}
+},
+{
+"id": "test_id-00002",
+"split": "seen",
+"text": "19/12/25, CHQ BOOK CHGS, -231.57, 3,18,724.21",
+"label": {
+"direction": "debit",
+"amount": 231.57,
+"channel": "BANK",
+"counterparty": null,
+"category": "bank_charges",
+"reference": null,
+"account_last4": null,
+"balance": 318724.21,
+"date": "2025-12-19"
+}
+},
+{
+"id": "test_id-00003",
+"split": "seen",
+"text": "02/01/2026 TO TRANSFER-UPI/DR/567429254438/NIKHIL DAS/DCNB/NIKHIL.DAS@IBL/PAYMENT FROM PH-- -83.47",
+"label": {
+"direction": "debit",
+"amount": 83.47,
+"channel": "UPI",
+"counterparty": "Nikhil Das",
+"category": "transfer",
+"reference": "567429254438",
+"account_last4": null,
+"balance": null,
+"date": "2026-01-02"
+}
+},
+{
+"id": "test_id-00004",
+"split": "seen",
+"text": "2026-02-13  NEFT/N818586982818727/ANJALI ABHISHEK GUPTA/NA  558.05 CR  199643.00",
+"label": {
+"direction": "credit",
+"amount": 558.05,
+"channel": "NEFT",
+"counterparty": "Anjali Abhishek Gupta",
+"category": "transfer",
+"reference": "N818586982818727",
+"account_last4": null,
+"balance": 199643.0,
+"date": "2026-02-13"
+}
+},
+{
+"id": "test_id-00005",
+"split": "seen",
+"text": "16-07-2026, UPI/P2M/687387735137/MAHANAGAR GAS/PAYMENT/GANGA, -1436.32, 594423.44",
+"label": {
+"direction": "debit",
+"amount": 1436.32,
+"channel": "UPI",
+"counterparty": "Mahanagar Gas",
+"category": "utilities",
+"reference": "687387735137",
+"account_last4": null,
+"balance": 594423.44,
+"date": "2026-07-16"
+}
+},
+{
+"id": "test_id-00006",
+"split": "seen",
+"text": "19/04/26, TO TRANSFER-UPI/DR/640048853237/SURESH FERNA/SHYB/suresh.fernandes@apl/TRIP--, -20.09, 41,596.76",
+"label": {
+"direction": "debit",
+"amount": 20.09,
+"channel": "UPI",
+"counterparty": "Suresh Ferna",
+"category": "transfer",
+"reference": "640048853237",
+"account_last4": null,
+"balance": 41596.76,
+"date": "2026-04-19"
+}
+},
+{
+"id": "test_id-00007",
+"split": "seen",
+"text": "11-06-2025  BY TRANSFER-UPI/CR/449582274120/SURESH DAS/GNGB/sureshd51@axl/SENT USING APP--  549.00 CR  3,73,323.20",
+"label": {
+"direction": "credit",
+"amount": 549.0,
+"channel": "UPI",
+"counterparty": "Suresh Das",
+"category": "transfer",
+"reference": "449582274120",
+"account_last4": null,
+"balance": 373323.2,
+"date": "2025-06-11"
+}
+},
+{
+"id": "test_id-00008",
+"split": "seen",
+"text": "Date: 17-Jul-26\nDescription: NEFT DR-DCNB0032122-INCOME TAX DEPARTMENT-NETBANK, MUM-SHYBN14250643113-ADVANCE TAX\nAmount: 2812.32 Dr\nClosing balance: 2,78,872.74",
+"label": {
+"direction": "debit",
+"amount": 2812.32,
+"channel": "NEFT",
+"counterparty": "Income Tax Department",
+"category": "tax",
+"reference": "SHYBN14250643113",
+"account_last4": null,
+"balance": 278872.74,
+"date": "2026-07-17"
+}
+},
+{
+"id": "test_id-00009",
+"split": "seen",
+"text": "Your A/c ending 0061 has been debited with ₹6,153.48 on 2026-02-14 towards NACH mandate of HOME CREDIT. Avl Bal: Rs 475907.53 -Sahyadri Bank",
+"label": {
+"direction": "debit",
+"amount": 6153.48,
+"channel": "NACH",
+"counterparty": "Home Credit",
+"category": "emi_loan",
+"reference": null,
+"account_last4": "0061",
+"balance": 475907.53,
+"date": "2026-02-14"
+}
+},
+{
+"id": "test_id-00010",
+"split": "seen",
+"text": "Rs.633.12 debited from A/c x5992 on 05-05-25 to VPA zee5pay@yesbank (UPI Ref No 679876428888). Not you? Call 18001234567 to report -Sahyadri Bank",
+"label": {
+"direction": "debit",
+"amount": 633.12,
+"channel": "UPI",
+"counterparty": "Zee5",
+"category": "entertainment",
+"reference": "679876428888",
+"account_last4": "5992",
+"balance": null,
+"date": "2025-05-05"
+}
+},
+{
+"id": "test_id-00011",
+"split": "seen",
+"text": "Sahyadri Bank: INR 11.54 received in a/c ending 0606 from KAVYA MISHRA via UPI on 28APR25. Ref 442467301098. Remarks: trip. Avl Bal INR 537879.03",
+"label": {
+"direction": "credit",
+"amount": 11.54,
+"channel": "UPI",
+"counterparty": "Kavya Mishra",
+"category": "transfer",
+"reference": "442467301098",
+"account_last4": "0606",
+"balance": 537879.03,
+"date": "2025-04-28"
+}
+},
+{
+"id": "test_id-00012",
+"split": "seen",
+"text": "2025-08-27 | ATW-XXXXXXXXXXXX6012-SPCN116148-BENGALURU | Withdrawal: 12,000.00 | Deposit:  | Balance: 5,74,474.85",
+"label": {
+"direction": "debit",
+"amount": 12000.0,
+"channel": "ATM",
+"counterparty": null,
+"category": "cash_withdrawal",
+"reference": null,
+"account_last4": "6012",
+"balance": 574474.85,
+"date": "2025-08-27"
+}
+},
+{
+"id": "test_id-00013",
+"split": "seen",
+"text": "2025-10-08, UPI/683608544012/PAID VIA APP/disneyhotstar@icici/DECCAN BANK, -1,179.00, 345832.89",
+"label": {
+"direction": "debit",
+"amount": 1179.0,
+"channel": "UPI",
+"counterparty": "Disney+ Hotstar",
+"category": "entertainment",
+"reference": "683608544012",
+"account_last4": null,
+"balance": 345832.89,
+"date": "2025-10-08"
+}
+},
+{
+"id": "test_id-00014",
+"split": "seen",
+"text": "05 Nov 2025  MMT/IMPS/643234195806/NA/ANITA RAMESH MENON/KAVERI  609.50 DR  5,78,941.53",
+"label": {
+"direction": "debit",
+"amount": 609.5,
+"channel": "IMPS",
+"counterparty": "Anita Ramesh Menon",
+"category": "transfer",
+"reference": "643234195806",
+"account_last4": null,
+"balance": 578941.53,
+"date": "2025-11-05"
+}
+},
+{
+"id": "test_id-00015",
+"split": "seen",
+"text": "14/12/2025 NEFT DR-DCNB0736639-VENKATESH BANERJEE-NETBANK, MUM-MLBRN95084612153-FLAT RENT DEC -14240.00",
+"label": {
+"direction": "debit",
+"amount": 14240.0,
+"channel": "NEFT",
+"counterparty": "Venkatesh Banerjee",
+"category": "rent",
+"reference": "MLBRN95084612153",
+"account_last4": null,
+"balance": null,
+"date": "2025-12-14"
+}
+},
+{
+"id": "test_id-00016",
+"split": "seen",
+"text": "RTGS of INR126.00 from A/c XXXXXXXX7503 to MONSOON LABS LLP processed on 10-Sep-2026. UTR NRMDR52026091011570511. -Narmada Bank",
+"label": {
+"direction": "debit",
+"amount": 126.0,
+"channel": "RTGS",
+"counterparty": "Monsoon Labs Llp",
+"category": "transfer",
+"reference": "NRMDR52026091011570511",
+"account_last4": "7503",
+"balance": null,
+"date": "2026-09-10"
+}
+},
+{
+"id": "test_id-00017",
+"split": "seen",
+"text": "Date: 05-11-2025\nDescription: UPI-SWATI ROHIT MEHTA-swati632@apl-KNRK0432320-606112647433-paid\nAmount: 30.26 DR\nClosing balance: 5,39,673.67",
+"label": {
+"direction": "debit",
+"amount": 30.26,
+"channel": "UPI",
+"counterparty": "Swati Rohit Mehta",
+"category": "transfer",
+"reference": "606112647433",
+"account_last4": null,
+"balance": 539673.67,
+"date": "2025-11-05"
+}
+},
+{
+"id": "test_id-00018",
+"split": "seen",
+"text": "₹444.00 spent on Vindhya Bank Credit Card XX1769 at PVR INOX on 16/05/2025. Avl Lmt: ₹4,56,008.02. Not you? Call 18001234567",
+"label": {
+"direction": "debit",
+"amount": 444.0,
+"channel": "CARD",
+"counterparty": "PVR INOX",
+"category": "entertainment",
+"reference": null,
+"account_last4": "1769",
+"balance": null,
+"date": "2025-05-16"
+}
+},
+{
+"id": "test_id-00019",
+"split": "seen",
+"text": "Rs.14775 debited from A/c *7513 on 16/06/2026 to VPA smfgindiacreditindia@axisbank (UPI Ref No 550791113952). Not you? Call 18001234567 to report -Deccan Bank",
+"label": {
+"direction": "debit",
+"amount": 14775.0,
+"channel": "UPI",
+"counterparty": "SMFG India Credit",
+"category": "emi_loan",
+"reference": "550791113952",
+"account_last4": "7513",
+"balance": null,
+"date": "2026-06-16"
+}
+},
+{
+"id": "test_ood-00000",
+"split": "new",
+"text": "₹1,251.00 paid to BOOKMYSHOW LIMITED (bookmyshowonline@rzp) from Malabar Bank a/c XXXXXXXX2256 on 15-02-26 20:26. UPI Ref: 676195372984. Note: UPI Intent",
+"label": {
+"direction": "debit",
+"amount": 1251.0,
+"channel": "UPI",
+"counterparty": "BookMyShow",
+"category": "entertainment",
+"reference": "676195372984",
+"account_last4": "2256",
+"balance": null,
+"date": "2026-02-15"
+}
+},
+{
+"id": "test_ood-00001",
+"split": "new",
+"text": "16-03-2026  TO TRANSFER-UPI/DR/479197826561/POLICYBAZAAR L/KAVB/policybazaaronline@axisbank/ORDER--  2,149.11 Dr  335533.85",
+"label": {
+"direction": "debit",
+"amount": 2149.11,
+"channel": "UPI",
+"counterparty": "PolicyBazaar",
+"category": "insurance",
+"reference": "479197826561",
+"account_last4": null,
+"balance": 335533.85,
+"date": "2026-03-16"
+}
+},
+{
+"id": "test_ood-00002",
+"split": "new",
+"text": "Your A/c XXXXXX5888 has been debited with Rs 6979.77 on 09-03-2026 towards NACH mandate of NAVI FINSERV LTD. Avl Bal: Rs.28,045.78 -Narmada Bank",
+"label": {
+"direction": "debit",
+"amount": 6979.77,
+"channel": "NACH",
+"counterparty": "Navi Finserv",
+"category": "emi_loan",
+"reference": null,
+"account_last4": "5888",
+"balance": 28045.78,
+"date": "2026-03-09"
+}
+},
+{
+"id": "test_ood-00003",
+"split": "new",
+"text": "Dear Customer, Acct XX9686 is credited with ₹706.98 on 30 Dec 2025 from BYJUS LTD. UPI Ref:582520043171 Note:REFUND -Ganga Bank",
+"label": {
+"direction": "credit",
+"amount": 706.98,
+"channel": "UPI",
+"counterparty": "Byju's",
+"category": "refund",
+"reference": "582520043171",
+"account_last4": "9686",
+"balance": null,
+"date": "2025-12-30"
+}
+},
+{
+"id": "test_ood-00004",
+"split": "new",
+"text": "Thank you for using your Kaveri Bank Debit Card XX3741 for Rs.118.55 at GOIBIBO on 14.12.25 10:05. Avl Bal Rs 4,39,564.22",
+"label": {
+"direction": "debit",
+"amount": 118.55,
+"channel": "CARD",
+"counterparty": "Goibibo",
+"category": "travel",
+"reference": null,
+"account_last4": "3741",
+"balance": 439564.22,
+"date": "2025-12-14"
+}
+},
+{
+"id": "test_ood-00005",
+"split": "new",
+"text": "Date: 16/05/26\nDescription: UPI/672964776826/Pay to merchant/policybazaar@axisbank/SAHYADRI BANK\nAmount: 9285.86 DR\nClosing balance: 73921.25",
+"label": {
+"direction": "debit",
+"amount": 9285.86,
+"channel": "UPI",
+"counterparty": "PolicyBazaar",
+"category": "insurance",
+"reference": "672964776826",
+"account_last4": null,
+"balance": 73921.25,
+"date": "2026-05-16"
+}
+},
+{
+"id": "test_ood-00006",
+"split": "new",
+"text": "Txn Date,Description,Debit,Credit,Balance\n31/05/26,\"NEFT/N769354490552058/REKHA PATEL/HOUSE RENT\",33392.65,,542911.84",
+"label": {
+"direction": "debit",
+"amount": 33392.65,
+"channel": "NEFT",
+"counterparty": "Rekha Patel",
+"category": "rent",
+"reference": "N769354490552058",
+"account_last4": null,
+"balance": 542911.84,
+"date": "2026-05-31"
+}
+},
+{
+"id": "test_ood-00007",
+"split": "new",
+"text": "Konark Bank Alert: Auto-debit (e-mandate) of ₹4,993.00 to LIC HOUSING FINANCE LTD from A/c x9934 on 25.02.26 successful.",
+"label": {
+"direction": "debit",
+"amount": 4993.0,
+"channel": "NACH",
+"counterparty": "LIC Housing Finance",
+"category": "emi_loan",
+"reference": null,
+"account_last4": "9934",
+"balance": null,
+"date": "2026-02-25"
+}
+},
+{
+"id": "test_ood-00008",
+"split": "new",
+"text": "Txn Date,Description,Debit,Credit,Balance\n26 Jun 2026,\"UPI/P2M/694202555777/STAR HEALTH PVT LTD/PAY TO MERCHANT/KONARK\",40502.94,,107534.93",
+"label": {
+"direction": "debit",
+"amount": 40502.94,
+"channel": "UPI",
+"counterparty": "Star Health",
+"category": "insurance",
+"reference": "694202555777",
+"account_last4": null,
+"balance": 107534.93,
+"date": "2026-06-26"
+}
+},
+{
+"id": "test_ood-00009",
+"split": "new",
+"text": "₹180.51 paid to MSEDCL LTD (msedclonline@rzp) from Kaveri Bank a/c x5537 on 22 Feb 2026 04:14:22. UPI Ref: 619324302650. Note: NA",
+"label": {
+"direction": "debit",
+"amount": 180.51,
+"channel": "UPI",
+"counterparty": "MSEDCL",
+"category": "utilities",
+"reference": "619324302650",
+"account_last4": "5537",
+"balance": null,
+"date": "2026-02-22"
+}
+},
+{
+"id": "test_ood-00010",
+"split": "new",
+"text": "Dear Customer, Acct *5630 is credited with Rs 3,485.00 on 23-Apr-2026 from BYJUS. UPI Ref:559417539755 Note:REVERSAL -Konark Bank",
+"label": {
+"direction": "credit",
+"amount": 3485.0,
+"channel": "UPI",
+"counterparty": "Byju's",
+"category": "refund",
+"reference": "559417539755",
+"account_last4": "5630",
+"balance": null,
+"date": "2026-04-23"
+}
+},
+{
+"id": "test_ood-00011",
+"split": "new",
+"text": "A/c x8319 debited ₹ 859.68 on 03-08-25. Info: UPI-UPGRAD-upgradpay@paytm-payment. Avl Bal: INR 466251.92 -Malabar Bank",
+"label": {
+"direction": "debit",
+"amount": 859.68,
+"channel": "UPI",
+"counterparty": "upGrad",
+"category": "education",
+"reference": null,
+"account_last4": "8319",
+"balance": 466251.92,
+"date": "2025-08-03"
+}
+},
+{
+"id": "test_ood-00012",
+"split": "new",
+"text": "Transaction alert: ₹ 2564 was spent on your card ending 1950 at MSEDCL JAIPUR on 15MAY25 02:32:46. RRN 840218842632",
+"label": {
+"direction": "debit",
+"amount": 2564.0,
+"channel": "CARD",
+"counterparty": "MSEDCL",
+"category": "utilities",
+"reference": "840218842632",
+"account_last4": "1950",
+"balance": null,
+"date": "2025-05-15"
+}
+},
+{
+"id": "test_ood-00013",
+"split": "new",
+"text": "29 Apr 2026  PCD/0536/ZOMATO ONLINE/BANGALORE/343378854342  89.02 Dr  7281",
+"label": {
+"direction": "debit",
+"amount": 89.02,
+"channel": "CARD",
+"counterparty": "Zomato",
+"category": "food_dining",
+"reference": "343378854342",
+"account_last4": "0536",
+"balance": 7281.0,
+"date": "2026-04-29"
+}
+},
+{
+"id": "test_ood-00014",
+"split": "new",
+"text": "Rs.17,468 debited from A/c ending 7997 on 2025-11-02 to VPA olapay@paytm (UPI Ref No 565842249165). Not you? Call 18001234567 to report -Vindhya Bank",
+"label": {
+"direction": "debit",
+"amount": 17468.0,
+"channel": "UPI",
+"counterparty": "Ola",
+"category": "travel",
+"reference": "565842249165",
+"account_last4": "7997",
+"balance": null,
+"date": "2025-11-02"
+}
+},
+{
+"id": "test_ood-00015",
+"split": "new",
+"text": "18-Sep-25  UPI/P2M/610585207143/NETMEDS PVT LTD/ORDER/DECCAN  153.11 Dr  38,260.82",
+"label": {
+"direction": "debit",
+"amount": 153.11,
+"channel": "UPI",
+"counterparty": "Netmeds",
+"category": "healthcare",
+"reference": "610585207143",
+"account_last4": null,
+"balance": 38260.82,
+"date": "2025-09-18"
+}
+},
+{
+"id": "test_ood-00016",
+"split": "new",
+"text": "Dear Customer, Acct x4946 is credited with Rs.635.38 on 03/06/2026 from KARTHIK SHEIKH. UPI Ref:434725474870 Note:thanks -Konark Bank",
+"label": {
+"direction": "credit",
+"amount": 635.38,
+"channel": "UPI",
+"counterparty": "Karthik Sheikh",
+"category": "transfer",
+"reference": "434725474870",
+"account_last4": "4946",
+"balance": null,
+"date": "2026-06-03"
+}
+},
+{
+"id": "test_ood-00017",
+"split": "new",
+"text": "Dear Customer, Acct XX1133 is credited with Rs.56,775.00 on 01.01.26 from REKHA SINGH. UPI Ref:656537887036 Note:UPI -Konark Bank",
+"label": {
+"direction": "credit",
+"amount": 56775.0,
+"channel": "UPI",
+"counterparty": "Rekha Singh",
+"category": "transfer",
+"reference": "656537887036",
+"account_last4": "1133",
+"balance": null,
+"date": "2026-01-01"
+}
+},
+{
+"id": "test_ood-00018",
+"split": "new",
+"text": "Rs.58,590 debited from A/c XXXXXX5787 on 22 APR 2025 to VPA tataaig@ybl (UPI Ref No 484609740048). Not you? Call 18001234567 to report -Konark Bank",
+"label": {
+"direction": "debit",
+"amount": 58590.0,
+"channel": "UPI",
+"counterparty": "Tata AIG",
+"category": "insurance",
+"reference": "484609740048",
+"account_last4": "5787",
+"balance": null,
+"date": "2025-04-22"
+}
+},
+{
+"id": "test_ood-00019",
+"split": "new",
+"text": "2026-03-25 | UPI/441531857128/UPI/tataaigindia@rzp/KAVERI BANK | Withdrawal: 904.36 | Deposit:  | Balance: 8949.83",
+"label": {
+"direction": "debit",
+"amount": 904.36,
+"channel": "UPI",
+"counterparty": "Tata AIG",
+"category": "insurance",
+"reference": "441531857128",
+"account_last4": null,
+"balance": 8949.83,
+"date": "2026-03-25"
+}
+}
+]
+}

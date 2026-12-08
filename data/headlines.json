@@ -1,0 +1,125 @@
+{
+"source": "zeroshot/twitter-financial-news-sentiment, validation split (MIT)",
+"rows": [
+{
+"text": "ICYMI: Transport for London said Uber $UBER was not \"fit and proper\" to hold an operating license in London after a… https://t.co/6KXYb2e38V",
+"label": "Bearish"
+},
+{
+"text": "So far, the train is coming in right on schedule; Dow up 25% off the lows. $BA consolidating its run up.",
+"label": "Bullish"
+},
+{
+"text": "Can The North West Company Inc. (TSE:NWC) Maintain Its Strong Returns?",
+"label": "Neutral"
+},
+{
+"text": "Congratulations to Phreesia (NYSE: $PHR) who was just named 2020 Best in KLAS for Patient Intake Management \n\nRead... https://t.co/lgQFrG7lOr",
+"label": "Bullish"
+},
+{
+"text": "Best And Worst Q1 2020: Basic Materials ETFs And Mutual Funds. https://t.co/IPnvVdskQZ #business #finance #markets",
+"label": "Neutral"
+},
+{
+"text": "10-year yield at 1.632%; 2-year yield at 1.450%; 30-year yield at 2.088%",
+"label": "Neutral"
+},
+{
+"text": "Honda pushes back Wuhan restart timeline",
+"label": "Neutral"
+},
+{
+"text": "As Kohl's shares plunge, Cramer calls out CEO for glossing over why earnings missed estimates",
+"label": "Bearish"
+},
+{
+"text": "Nasdaq-100 futures rise 18 points, or 0.2%",
+"label": "Bullish"
+},
+{
+"text": "Zoom shares slip over security concerns, rising competition https://t.co/9LgzbL552F https://t.co/VSENzzofYP",
+"label": "Bearish"
+},
+{
+"text": "Kerry said Biden can put back together \"the world Donald Trump has smashed apart.” https://t.co/oWEJtFQtfH",
+"label": "Neutral"
+},
+{
+"text": "🖥️ Google new quantum computer that can perform computations in 200 seconds that otherwise would take 10,000 years https://t.co/wxZxiFnotV",
+"label": "Neutral"
+},
+{
+"text": "Travel Restrictions Won't Help Contain Virus, Johns Hopkins' Nuzzo Says",
+"label": "Neutral"
+},
+{
+"text": "Peabody Energy started at hold at Benchmark",
+"label": "Neutral"
+},
+{
+"text": "This ratio suggests the U.S. stock market will take a ‘brief pause’ then climb higher, analyst says - MarketWatch",
+"label": "Bullish"
+},
+{
+"text": "Japan Post Probe Finds 9,000 Cases of Missold Insurance: Yomiuri",
+"label": "Neutral"
+},
+{
+"text": "What The \"Expert\" Panel Should Have Told You About Impeachment... But Didn't https://t.co/uEOSRZZlm6",
+"label": "Neutral"
+},
+{
+"text": "Gasoline futures tumbled 17%to touch 50 cents a gallon for the first time since 2001 https://t.co/IEY9r0mWBR https://t.co/VDR92rHToO",
+"label": "Bearish"
+},
+{
+"text": "Volkswagen cuts profit, sales forecasts as autos downturn bites",
+"label": "Bearish"
+},
+{
+"text": "Brazil's Vale loses spot as world's top iron ore producer to Rio Tinto https://t.co/YFpdog1bsu https://t.co/QYFVJa50go",
+"label": "Bearish"
+},
+{
+"text": "Hedge Funds Have Never Been This Bullish On North American Construction Group Ltd. (NOA)",
+"label": "Bullish"
+},
+{
+"text": "Downgrades 4/7: $AAN $BDN $BECN $BTE $CDEV $CHK $COOP $CPE $CVA $DAN $DOC $DRH $EPR $ESRT $ETM $FAST $FBM $GM $GMS… https://t.co/CMXD50oQxI",
+"label": "Bearish"
+},
+{
+"text": "Tech War Set To Deepen As China Stockpiles US Chips Amid 'Silicon Curtain' Threat  https://t.co/sMw7Z0Xo3w",
+"label": "Bearish"
+},
+{
+"text": "Barclays assigns only a 20% chance that studies on a Gilead antiviral drug being done in China will succeed against… https://t.co/lIgDhy1Gli",
+"label": "Bearish"
+},
+{
+"text": "A Health Check of India Shadow Banks Points to Prolonged Trouble",
+"label": "Bearish"
+},
+{
+"text": "Madison Square Garden Q2 EPS $3.93 vs. $3.42",
+"label": "Bullish"
+},
+{
+"text": "$NTLA $EDIT $CRSP - Intellia up 5% on new data from CRSPR/Cas9 programs https://t.co/We4Yiy0bs8",
+"label": "Bullish"
+},
+{
+"text": "Investors Who Bought Profile Systems & Software A.E (ATH:PROF) Shares Three Years Ago Are Now Up 739%",
+"label": "Bullish"
+},
+{
+"text": "If You Had Bought AXA (EPA:CS) Stock Five Years Ago, You Could Pocket A 33% Gain Today",
+"label": "Bullish"
+},
+{
+"text": "$ECONX: December University of Michigan Consumer Sentiment- Prelim 99.2 vs 96.5 https://t.co/M9gpUZQoF7 consensus;… https://t.co/fmehvuGCH2",
+"label": "Bullish"
+}
+]
+}
