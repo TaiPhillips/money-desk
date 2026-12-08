@@ -65,9 +65,20 @@ class TestSpecs(unittest.TestCase):
         self.assertEqual(cmd[:2], ["bash", "-c"])
         self.assertIn("snapshot_download", cmd[2])
         self.assertIn("exec python /app/watchdog.py --idle-minutes 20 --port 30000 --", cmd[2])
-        self.assertTrue(cmd[2].endswith("--api-key KEY123"))
+        self.assertTrue(cmd[2].endswith("--api-key=KEY123"))
         self.assertIn("--disable-cuda-graph", cmd[2])
         self.assertIn("--max-loras 3", " ".join(VLLM.server_args))
+
+    def test_a_key_starting_with_a_dash_stays_the_flag_value(self):
+        # A urlsafe-base64 key starts with "-" about 1 time in 64; "--api-key -abc" makes argparse fail (exit 2).
+        import argparse
+        import shlex
+        for spec in (VLLM, SGLANG):
+            inner = shlex.split(spec.command("-Ab_c", 15)[2].split(" && exec ", 1)[1])
+            p = argparse.ArgumentParser()
+            p.add_argument("--api-key")
+            known, _ = p.parse_known_args(inner[inner.index("--") + 1:])
+            self.assertEqual(known.api_key, "-Ab_c")
 
     def test_phases_match_real_log_lines(self):
         def phase(spec, line):

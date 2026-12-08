@@ -77,7 +77,7 @@ class EngineSpec:
     def command(self, api_key: str, idle_minutes: float) -> list[str]:
         """The Sandbox command: fetch the txn adapter, then the watchdog (stop layer 2), which runs the engine."""
         watch = ["python", WATCHDOG_REMOTE, "--idle-minutes", str(idle_minutes), "--port", str(self.port), "--",
-                 *self.server_args, self.api_key_flag, api_key]
+                 *self.server_args, f"{self.api_key_flag}={api_key}"]   # one token: a key may start with "-"
         return ["bash", "-c", f"{PREFETCH} && exec {shlex.join(watch)}"]
 
     def image(self):
