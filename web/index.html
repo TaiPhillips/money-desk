@@ -126,10 +126,15 @@
             <tbody id="ledgerBody"></tbody></table></div>
           <div class="row"><button id="resetLedger" class="small">Reset ledger</button></div>
           <h3>Add from a bank SMS</h3>
+          <p class="muted small">Pick an example or paste your own, ① parse it with the <code>txn</code> adapter, ② add it to the ledger,
+            ③ ask about that month again: the total follows the new ledger.</p>
+          <div class="sms-ex" id="smsExamples"></div>
           <textarea id="smsInput" rows="3" placeholder="Paste an SMS alert, e.g. Rs.450.00 debited from A/c XX1234 …"></textarea>
-          <div class="row"><button id="smsParse" class="small primary">Parse with txn adapter</button><span class="muted small" id="smsMsg"></span></div>
+          <div class="row"><button id="smsParse" class="small primary">① Parse with txn adapter</button><span class="muted small" id="smsMsg"></span></div>
           <pre id="smsOut" class="log hidden"></pre>
-          <div class="row hidden" id="smsAddRow"><button id="smsAdd" class="small">Add to ledger</button></div>
+          <p class="small hidden" id="smsWhen"></p>
+          <div class="row hidden" id="smsAddRow"><button id="smsAdd" class="small primary">② Add this transaction to the ledger</button></div>
+          <div class="sms-next hidden" id="smsNext"></div>
         </div>
         <div class="card">
           <h3>Tools the model can call</h3>
@@ -313,6 +318,17 @@
           <dt>Who got it wrong</dt><dd>The harness (this site's backend): it owns the context the model reads. The engine serves exactly what it is given.</dd>
           <dt>What this site does</dt><dd>Every tool result carries <code>as_of: revision N</code>; when the ledger is newer, the next turn re-checks with the named tool and a short note at the end of your message.</dd>
           <dt>In production</dt><dd>The same idea on the data side: results that expire, and a re-check whenever the source changes.</dd></dl>
+      </div>
+      <div class="lim">
+        <h4>A tool's own output misleading the model <span class="tag fixed">fixed</span><span class="tag seen">found while building</span><span class="tag who">harness</span></h4>
+        <dl><dt>What you may see</dt><dd>After a transaction was added, the model asked <code>spending_summary</code> for
+            <code>category: "all"</code>, copied from the earlier result, which says <code>"category": "all"</code> when no filter was
+            given. The tool read "all" as a category name, matched nothing, and the answer said there was no spending in November.</dd>
+          <dt>Who got it wrong</dt><dd>The harness: the tool's output taught the model a value its input did not accept. The model
+            only copied what it had been shown.</dd>
+          <dt>What this site does</dt><dd>"all" now means no filter, for the month and the category.</dd>
+          <dt>In production</dt><dd>Validate tool arguments against the schema, normalise or reject unknown values, and test each
+            tool with the values its own results contain.</dd></dl>
       </div>
       <div class="lim">
         <h4>Adding up <span class="tag seen">measured</span><span class="tag who">model</span></h4>

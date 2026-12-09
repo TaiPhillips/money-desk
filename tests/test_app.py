@@ -106,6 +106,15 @@ class TestTools(unittest.TestCase):
         self.assertEqual(r["total_spent_inr"], 450 + 450 + 1240)
         self.assertEqual(r["as_of"], "revision 1")
 
+    def test_summary_treats_all_as_no_filter(self):
+        # Seen on vLLM: after the ledger changed, the model copied "category": "all" from an earlier result and got 0.
+        whole = self.run_tool("spending_summary", {"month": "2026-11"})
+        self.assertGreater(whole["total_spent_inr"], 0)
+        self.assertEqual(self.run_tool("spending_summary", {"month": "2026-11", "category": "all"})["total_spent_inr"],
+                         whole["total_spent_inr"])
+        self.assertEqual(self.run_tool("find_transactions", {"month": "all", "counterparty": "Swiggy"})["count"],
+                         self.run_tool("find_transactions", {"counterparty": "Swiggy"})["count"])
+
     def test_flag_unusual_finds_the_duplicate_swiggy_charge(self):
         r = self.run_tool("flag_unusual", {"month": "2026-11"})
         self.assertEqual(len(r["possible_duplicates"]), 1)

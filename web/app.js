@@ -238,6 +238,12 @@ function guideSteps() {
       look: "Send the question twice at 1.2: the wording changes. At 0 the model always takes the most likely token, so repeats are (almost always) the same." },
     { title: "A bank SMS → the txn adapter", acts: [{ label: "Use the txn adapter", short: "Use txn adapter", run: () => setSetting({ model: "txn" }) }, { send: S.cfg.sms_examples[0], short: "Send a bank SMS" }],
       look: "A LoRA adapter on the same base model turns one bank alert into 9-field JSON, and the transaction is added to your ledger." },
+    { title: "Add a transaction, ask again",
+      acts: [{ label: "Pick the Swiggy SMS (28 Nov 2026)", short: "Pick an SMS", run: () => pickSms(0) },
+             { label: "① Parse it with the txn adapter", short: "Parse it", run: () => parseSms() },
+             { label: "② Add it to the ledger", short: "Add to ledger", run: () => addParsed() },
+             { label: "③ " + Q_NOV, short: "Ask: Nov spend again", run: () => askAgain(Q_NOV) }],
+      look: "This uses the box under the ledger on the right. The txn adapter (a LoRA on the same base model) turns the SMS into JSON; adding it raises the ledger's revision. Asked again, the backend sees the ledger is newer than its last lookup, forces a fresh spending_summary, and the November total rises by ₹1,240. The date decides the month: the BookMyShow example is from February 2026, so it does not change November." },
     { title: "vLLM vs SGLang, measured the same way", acts: [{ label: "Open vLLM vs SGLang", short: "Open vLLM vs SGLang", run: () => openTab("compare") }],
       look: "Run the same prompt and settings on both engines: TTFT, ITL, tok/s and latency are measured in this site's backend while the reply streams, identically for both. Switching stops one engine and starts the other (3–4 min). You can also switch with the vLLM | SGLang buttons at the top." },
     { title: "Stop the GPU", acts: [{ label: "Open GPU & settings", short: "Open GPU & settings", run: () => openTab("gpu") }],
@@ -246,7 +252,7 @@ function guideSteps() {
 }
 
 const SGKEY = 'md.sg';
-const INTRO = 'Ask about the ledger on the right or paste a bank SMS, or use the suggested prompts below: seven steps, each showing one feature (tool calls, JSON output, temperature, an adapter, vLLM vs SGLang).';
+const INTRO = 'Ask about the ledger on the right or paste a bank SMS, or use the suggested prompts below: eight steps, each showing one feature (tool calls, JSON output, temperature, an adapter, the ledger changing, vLLM vs SGLang).';
 const FOOT = 'A 1.5B model will make mistakes: How it works → Known limitations lists the ones seen so far. Reset to defaults puts the model, tool calls, JSON output, temperature, conversation, ledger and these steps back to how they started; the engine stays as it is.';
 // The suggestions strip between the chat and the message box. Collapsed: every step's options as short buttons.
 // Expanded: the same steps with what to look for. A step is ticked once one of its options is used.
@@ -355,17 +361,76 @@ function addTxn(txn) {
   S.ledger.txns.push(t); S.ledger.rev += 1; save(LS.ledger, S.ledger); renderLedger(t.id);
 }
 
+// Example alerts for the SMS box: November 2026 ones (so "How much did I spend in November 2026?" changes) in different
+// bank formats, and one from February 2026 to show that the date decides the month. Each was parsed correctly by the
+// txn adapter (checked on vLLM before they were added here).
+const SMS_EXAMPLES = [
+   {
+    "label": "Swiggy −₹1,240 · 28 Nov",
+    "text": "Rs.1,240.00 debited from A/c XX1234 on 28-11-26 to SWIGGY via UPI. UPI Ref 512345678901. Not you? Call 18001234567"
+   },
+   {
+    "label": "Amazon card −₹3,499 · 26 Nov",
+    "text": "INR 3,499.00 spent on your Credit Card XX4821 at AMAZON PAY INDIA on 26-11-2026. Not you? Call 18001234567"
+   },
+   {
+    "label": "ATM −₹5,000 · 25 Nov",
+    "text": "Rs 5,000.00 withdrawn at ATM from A/c XX1234 on 25-11-2026. Avl Bal Rs 41,230.75"
+   },
+   {
+    "label": "Tata Power −₹1,180 · 22 Nov",
+    "text": "Rs.1,180.00 paid to TATA POWER from A/c XX1234 via UPI on 22-11-2026. UPI Ref 633012345678."
+   },
+   {
+    "label": "Myntra refund +₹899 · 24 Nov",
+    "text": "Your A/c XX1234 is credited with INR 899.00 on 24-11-2026 by NEFT from MYNTRA DESIGNS PVT LTD (refund). Ref N328261234567."
+   },
+   {
+    "label": "BookMyShow −₹1,251 · 15 Feb",
+    "text": "₹1,251.00 paid to BOOKMYSHOW LIMITED (bookmyshowonline@rzp) from Malabar Bank a/c XXXXXXXX2256 on 15-02-26 20:26. UPI Ref: 676195372984. Note: UPI Intent"
+   }
+  ];
+const Q_NOV = "How much did I spend in November 2026?";
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const monthName = (d) => /^\d{4}-\d{2}/.test(d || "") ? `${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}` : null;
+function pickSms(i) {
+  $("smsInput").value = SMS_EXAMPLES[i].text;
+  document.querySelectorAll("#smsExamples .chip").forEach((c, j) => c.classList.toggle("on", j === i));
+  for (const id of ["smsOut", "smsWhen", "smsAddRow", "smsNext"]) $(id).classList.add("hidden");
+  $("smsMsg").textContent = ""; S.lastParsed = null;
+}
+function addParsed() {
+  if (!S.lastParsed) { $("smsMsg").textContent = "Parse an SMS first (①)."; return; }
+  const t = S.lastParsed; addTxn(t); S.lastParsed = null;
+  $("smsAddRow").classList.add("hidden"); $("smsMsg").textContent = "";
+  const m = monthName(t.date), box = $("smsNext"); box.textContent = "";
+  box.append(`Added to the ledger (now revision ${S.ledger.rev}): ${t.date || "no date"} · ${t.counterparty || "?"} · ${t.direction === "credit" ? "+" : "−"}₹${t.amount}. ③ Now ask again:`);
+  const q = m ? `How much did I spend in ${m}?` : Q_NOV;
+  const b = el("button", "chip", q); b.type = "button"; b.onclick = () => askAgain(q); box.append(el("br"), b);
+  box.classList.remove("hidden");
+}
+// Ask with the ledger assistant (base model + tools), whatever was chosen before.
+function askAgain(q) {
+  if ($("modelSel").value !== "desk" || !$("toolsOn").checked) setSetting({ model: "desk", tools: true });
+  send(q);
+}
+
 async function parseSms() {
   const sms = $("smsInput").value.trim(); if (!sms) return;
   $("smsParse").disabled = true; $("smsMsg").textContent = "parsing…"; $("smsOut").classList.remove("hidden");
-  $("smsOut").textContent = ""; $("smsAddRow").classList.add("hidden"); S.lastParsed = null;
+  $("smsOut").textContent = ""; for (const id of ["smsAddRow", "smsWhen", "smsNext"]) $(id).classList.add("hidden"); S.lastParsed = null;
   try {
     await withSession(() => sse("/api/parse", { sms, adapter: true, schema: true }, (ev) => {
       if (ev.type === "waiting") $("smsMsg").textContent = ev.text;
       else if (ev.type === "token") $("smsOut").textContent += ev.text;
       else if (ev.type === "metrics") $("smsMsg").textContent = `${engName(S.status.engine)} · TTFT ${ev.ttft_ms} ms · ${ev.tok_s ?? "—"} tok/s · ${ev.total_ms} ms`;
       else if (ev.type === "done") {
-        if (ev.json) { S.lastParsed = ev.json; $("smsOut").textContent = JSON.stringify(ev.json, null, 1); $("smsAddRow").classList.remove("hidden"); }
+        if (ev.json) {
+          S.lastParsed = ev.json; $("smsOut").textContent = JSON.stringify(ev.json, null, 1); $("smsAddRow").classList.remove("hidden");
+          const m = monthName(ev.json.date), w = $("smsWhen"); w.classList.remove("hidden");
+          w.textContent = m ? `The adapter read the date as ${ev.json.date}, so this ${ev.json.direction} counts in ${m}${m === "November 2026" ? "." : " (not November 2026)."}`
+            : "The adapter found no date, so this transaction will not count in any month's total.";
+        }
         else $("smsMsg").textContent = "Could not parse: " + ev.parse_error;
       } else if (ev.type === "error") $("smsMsg").textContent = "Error: " + ev.message;
     }));
@@ -722,7 +787,8 @@ async function init() {
   $("atkPhr").value = "FakeCitation";
   for (const l of S.cfg.labels) { const o = el("option", "", l); o.value = l; $("atkTarget").append(o); }
   for (const m of S.cfg.txn_modes) { const lab = el("label", "check"); const cb = el("input", "s-mode"); cb.type = "checkbox"; cb.value = m; cb.checked = true; lab.append(cb, " " + m); $("scoreModes").append(lab); }
-  $("smsInput").value = S.cfg.sms_examples[3] || "";
+  SMS_EXAMPLES.forEach((x, i) => { const b = el("button", "chip", x.label); b.type = "button"; b.title = x.text; b.onclick = () => pickSms(i); $("smsExamples").append(b); });
+  pickSms(0);
 
   loadLedger(); renderLedger();
   S.history = (() => { try { return JSON.parse(sessionStorage.getItem(SS.history)) || []; } catch { return []; } })();
@@ -766,7 +832,7 @@ async function init() {
   $("sgToggle").onclick = () => { SG.open = !SG.open; sgSave(); renderStrip(); };
   $("resetLedger").onclick = () => { S.ledger = { ...structuredClone(S.cfg.ledger), rev: S.ledger.rev + 1 }; saveLedger(false); };
   $("smsParse").onclick = parseSms;
-  $("smsAdd").onclick = () => { if (S.lastParsed) { addTxn(S.lastParsed); $("smsAddRow").classList.add("hidden"); $("smsMsg").textContent = "added"; } };
+  $("smsAdd").onclick = addParsed;
   $("chatForm").onsubmit = (e) => { e.preventDefault(); const t = $("chatInput").value; $("chatInput").value = ""; send(t); };
   $("chatInput").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("chatForm").requestSubmit(); } };
   $("cmpRun").onclick = () => cmpButton(false);

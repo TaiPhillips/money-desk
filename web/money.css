@@ -93,3 +93,11 @@ button.suggest:hover:not(:disabled) { background: rgba(88,166,255,.12); }
 .tag.open { background: #5a1d1d; color: #ffa198; } .tag.fixed { background: #1f4d2b; color: #7ee787; }
 .tag.who { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
 .limits ul.prod li { margin: 4px 0; }
+
+/* bank SMS box: examples, the parsed month, the next step */
+.sms-ex { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
+.sms-ex .chip { margin: 0; font-size: 12px; padding: 2px 9px; }
+.sms-ex .chip.on { border-color: var(--accent); color: var(--accent); }
+#smsWhen { margin: 6px 0 0; }
+.sms-next { border-left: 3px solid var(--green); background: #11161d; border-radius: 0 6px 6px 0; padding: 6px 10px; margin: 8px 0 0; font-size: 13px; }
+.sms-next .chip { margin: 6px 0 0; }

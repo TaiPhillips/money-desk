@@ -171,6 +171,9 @@ def run_tool(name: str, args: dict, ledger: dict, parse_sms: Callable[[str], dic
             out["sms_source"] = source
         return out
     month, cat = args.get("month"), args.get("category")
+    # The results say "all" when no filter was given, and the model copies that back: treat it as no filter.
+    month = None if str(month or "").strip().lower() in ("", "all", "any", "none") else month
+    cat = None if str(cat or "").strip().lower() in ("", "all", "any", "none") else cat
     sel = [t for t in txns if (not month or _month(t) == month) and (not cat or t.get("category") == cat)]
     if name == "spending_summary":
         spent = defaultdict(float)
