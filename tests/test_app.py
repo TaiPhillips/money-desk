@@ -141,6 +141,24 @@ class TestTools(unittest.TestCase):
         self.assertEqual(money._policy("how much did I spend?", True)[0], "auto")
         self.assertEqual(money._policy("Rs.450 debited", False)[0], "none")
 
+    def test_policy_after_the_ledger_changes(self):
+        """Data that changes during a conversation: a newer ledger revision forces a fresh lookup, with a note."""
+        hist = [{"role": "tool", "tool_call_id": "c1", "content": json.dumps({"count": 2, "as_of": "revision 1"})}]
+        led = json.loads(json.dumps(money.DEFAULT_LEDGER)); led["rev"] = 2
+        p = money._policy("And now?", True, hist, led)
+        self.assertEqual(p[0], "required")
+        self.assertIn("now revision 2", money.context_note(hist, led))
+        led["rev"] = 1
+        self.assertEqual(money._policy("And now?", True, hist, led)[0], "auto")
+        self.assertEqual(money.context_note(hist, led), "")
+
+    def test_find_transactions_returns_totals(self):
+        """The tool adds the rows up, so the model copies a total instead of computing one."""
+        r = self.run_tool("find_transactions", {"counterparty": "Swiggy"})
+        debits = sum(t["amount"] for t in r["matches"] if t["direction"] == "debit")
+        self.assertEqual(r["total_debited_inr"], round(debits, 2))
+        self.assertIn("total_credited_inr", r)
+
     def test_parse_json_checks_finish_reason(self):
         self.assertEqual(money.parse_json('{"a": 1}', "stop"), ({"a": 1}, None))
         self.assertIsNone(money.parse_json('{"a": 1', "length")[0])

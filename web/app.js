@@ -140,7 +140,11 @@ function renderStatus(st) {
   $("idleLeft").textContent = st.idle_left_s != null ? `idle stop in ${fmt(st.idle_left_s)}` : "";
   document.querySelectorAll("#engineSeg button").forEach((b) => b.classList.toggle("on", b.dataset.engine === st.engine));
   $("progEngine").textContent = st.engine_label || "the engine";
-  if (st.state === "starting" && prev !== "starting") { startClock = Date.now(); $("startLog").textContent = ""; }
+  if (st.state === "starting" && prev !== "starting") {
+    startClock = Date.now(); $("startLog").textContent = "";
+    // A new start (first start or an engine switch): the GPU-tab log shows only the engine that is starting now.
+    $("engineLog").textContent = ""; $("engineLog").append(el("span", "harmless", `— ${st.engine_label || "engine"} log —\n`));
+  }
   $("progress").classList.toggle("hidden", st.state !== "starting");
   if (st.state === "error" && st.error) showError(errorText(st.error)); else if (st.state !== "error") $("errorBox").classList.add("hidden");
   if (prev && prev !== st.state && (st.state === "ready" || st.state === "stopped")) refreshGpus();

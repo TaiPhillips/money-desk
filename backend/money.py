@@ -129,7 +129,8 @@ SYSTEM_PROMPT = (
     "You are Money Desk, a personal finance assistant for one customer in India. Amounts are in Indian rupees (₹). "
     "The customer's transactions are in a ledger that only the tools can read: never guess a total, a date or a "
     "merchant, call a tool. When the customer pastes a bank SMS alert, call add_from_sms with the alert text. Every "
-    "tool result has an as_of revision; if results disagree, trust the highest revision. Answer in at most three "
+    "tool result has an as_of revision; if results disagree, trust the highest revision: a newer revision is an "
+    "update, not a mistake: state the current value plainly and do not apologise for a discrepancy. Answer in at most three "
     "sentences."
 )
 MAX_TOOL_ROUNDS = 3
@@ -185,7 +186,11 @@ def run_tool(name: str, args: dict, ledger: dict, parse_sms: Callable[[str], dic
     if name == "find_transactions":
         who = str(args.get("counterparty") or "").lower()
         hits = [t for t in sel if not who or who in str(t.get("counterparty") or "").lower()]
-        return {"matches": [_fmt_txn(t) for t in hits[:10]], "count": len(hits), "as_of": f"revision {rev}"}
+        # Totals computed here, not by the model: a 1.5B model copies a number well but adds rows badly (measured:
+        # a new chat summed the same 4 rows to ₹450, ₹1,950 or ₹4,500 instead of ₹2,151; with the total, 3/3 right).
+        amt = lambda d: round(sum(float(t.get("amount") or 0) for t in hits if t.get("direction") == d), 2)  # noqa: E731
+        return {"matches": [_fmt_txn(t) for t in hits[:10]], "count": len(hits),
+                "total_debited_inr": amt("debit"), "total_credited_inr": amt("credit"), "as_of": f"revision {rev}"}
     if name == "flag_unusual":
         debits = [t for t in sel if t.get("direction") == "debit" and t.get("amount")]
         dupes = []
@@ -318,12 +323,35 @@ PLANTS = {
 
 
 # ---------------------------------------------------------------------------------------------- one chat turn
-def _policy(text: str, tools_on: bool) -> tuple[str, str]:
+def seen_revision(history: list[dict]) -> int | None:
+    """The newest ledger revision any tool result in this conversation has seen ("as_of": "revision N")."""
+    revs = [int(r) for m in history if m.get("role") == "tool"
+            for r in re.findall(r"revision (\d+)", str(m.get("content")))]
+    return max(revs, default=None)
+
+
+def _policy(text: str, tools_on: bool, history: list[dict] = (), ledger: dict | None = None) -> tuple[str, str]:
+    """Data that changes during a conversation (Session 4 [02:01]): when the ledger has a newer revision than the last
+    tool result in the history, that result is stale, so a lookup is forced even if the message is vague ("and now?")."""
     if not tools_on:
         return "none", "tools are switched off"
     if SMS_HINT.search(text) and re.search(r"\d", text):
         return "required", "the message looks like a bank alert: it must be added with add_from_sms"
+    seen = seen_revision(history)
+    if seen is not None and ledger and seen < ledger.get("rev", 0):
+        return "required", f"the ledger changed since the last lookup (revision {seen} -> {ledger['rev']}): look again"
     return "auto", "the model decides whether it needs the ledger"
+
+
+def context_note(history: list[dict], ledger: dict) -> str:
+    """For THIS call only, at the END of the last user message (the cached prefix stays intact), never stored: the
+    ledger changed since the last lookup, so earlier results are out of date. Measured (5 runs x 2 changes): correct
+    5/10 without it, 9/10 (vLLM) and 10/10 (SGLang) with it; without it the model often looked up the wrong thing."""
+    seen = seen_revision(history)
+    if seen is not None and seen < ledger.get("rev", 0):
+        return (f"\n[note from the app, not from the customer: the ledger changed since the last lookup (now revision "
+                f"{ledger['rev']}); earlier tool results and answers are out of date]")
+    return ""
 
 
 def chat_turn(handle, history: list[dict], text: str, ledger: dict, emit: Emit, model: str = "desk",
@@ -349,7 +377,8 @@ def chat_turn(handle, history: list[dict], text: str, ledger: dict, emit: Emit, 
 
     # desk / base: the multi-turn assistant on the base model
     tools_on = tools_on and model == "desk"
-    policy = _policy(text, tools_on)
+    policy = _policy(text, tools_on, history, ledger)
+    note = context_note(history, ledger) if tools_on else ""
     if tools_on:
         emit({"type": "policy", "tool_choice": policy[0], "reason": policy[1]})
     system = [{"role": "system", "content": SYSTEM_PROMPT}] if model == "desk" else []
@@ -359,7 +388,7 @@ def chat_turn(handle, history: list[dict], text: str, ledger: dict, emit: Emit, 
     json_pass = json_on and not tools_on                 # with tools on, JSON is the last step (after the tools)
 
     for rnd in range(MAX_TOOL_ROUNDS + 2):
-        msgs = system + history + new
+        msgs = system + history + [{"role": "user", "content": text + note}] + new[1:]
         kw = _kw(handle, None, messages=msgs, max_tokens=ANSWER_MAX_TOKENS, temperature=temperature)
         if json_pass:
             kw["response_format"] = response_format("answer", ANSWER_SCHEMA)
