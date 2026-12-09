@@ -217,8 +217,86 @@ async function chooseEngine(key) {
   if (!S.status || S.status.engine === key) return;
   if ((S.status.state === "ready" || S.status.state === "starting") &&
       !confirm(`Switch to ${engName(key)}? This stops ${engName(S.status.engine)} on your GPU; ${engName(key)} starts with your next request (3–4 min).`)) return;
-  try { renderStatus(await withSession(() => api("/api/engine", { engine: key }))); save(LS.engine, key); }
+  const from = S.status.engine;
+  try { renderStatus(await withSession(() => api("/api/engine", { engine: key }))); save(LS.engine, key); noteSwitch(from, key); }
   catch (e) { showError(e.message); }
+}
+
+// ------------------------------------------------------------------------------------------ guide + defaults
+// Shown in the empty chat and in the Guide dialog. Each step: what to do (a prompt, or a one-click change of a setting),
+// then what to look for. Every step shows one feature of the assignment.
+function guideSteps() {
+  const q = "How much did I spend on food and dining in November 2026?";
+  return [
+    { title: "A tool call", acts: [{ send: q }],
+      look: "The first message starts the engine shown at the top (3–4 minutes, longer the very first time). Look for the amber step: the model calls spending_summary, the backend runs it on the ledger on the right, and the answer uses its total." },
+    { title: "Tool calls off", acts: [{ label: "Turn tool calls off", run: () => setSetting({ tools: false }) }, { send: q }],
+      look: "Same question, no tools: the model cannot see your ledger, so it says so or guesses. Compare with step 1." },
+    { title: "JSON output", acts: [{ label: "Tool calls on, JSON output on", run: () => setSetting({ tools: true, json: true }) }, { send: "Show my Swiggy transactions" }],
+      look: "The tools run first; then the final answer is generated under a JSON schema (answer, amount_inr, category). The box below it checks the JSON, and finish=stop shows it was not cut short." },
+    { title: "Temperature", acts: [{ label: "JSON off, temperature 1.2", run: () => setSetting({ json: false, temp: "1.2" }) }, { send: "Did anything look unusual last month?" }, { label: "Temperature 0", run: () => setSetting({ temp: "0" }) }],
+      look: "Send the question twice at 1.2: the wording changes. At 0 the model always takes the most likely token, so repeats are (almost always) the same." },
+    { title: "A bank SMS → the txn adapter", acts: [{ label: "Use the txn adapter", run: () => setSetting({ model: "txn" }) }, { send: S.cfg.sms_examples[0] }],
+      look: "A LoRA adapter on the same base model turns one bank alert into 9-field JSON, and the transaction is added to your ledger." },
+    { title: "vLLM vs SGLang, measured the same way", acts: [{ label: "Open vLLM vs SGLang", run: () => openTab("compare") }],
+      look: "Run the same prompt and settings on both engines: TTFT, ITL, tok/s and latency are measured in this site's backend while the reply streams, identically for both. Switching stops one engine and starts the other (3–4 min). You can also switch with the vLLM | SGLang buttons at the top." },
+    { title: "Stop the GPU", acts: [{ label: "Open GPU & settings", run: () => openTab("gpu") }],
+      look: "Press Stop GPU at the top when you are done. If you forget, it stops itself after the idle time chosen on that tab." },
+  ];
+}
+
+function renderGuide(box, inDialog) {
+  box.textContent = "";
+  if (!inDialog) box.append(el("p", "guide-intro", "Ask about the ledger on the right, paste a bank SMS, or try this in order:"));
+  const ol = el("ol", "guide");
+  for (const g of guideSteps()) {
+    const li = el("li"); li.append(el("b", "", g.title));
+    const acts = el("div", "acts");
+    for (const a of g.acts) {
+      const b = a.send ? el("button", "chip", a.send) : el("button", "do", a.label);
+      b.onclick = () => { if (inDialog) $("guideDlg").close(); if (a.send) send(a.send); else a.run(); };
+      acts.append(b);
+    }
+    li.append(acts, el("p", "look", g.look)); ol.append(li);
+  }
+  box.append(ol, el("p", "guide-foot", "Reset to defaults puts the model, tool calls, JSON output, temperature, conversation and ledger back to how they started; the engine stays as it is. Guide reopens this list."));
+}
+function showEmptyGuide() { const d = el("div", "empty"); d.id = "emptyHint"; $("messages").textContent = ""; $("messages").append(d); renderGuide(d, false); }
+function openTab(name) { document.querySelector(`.tabs button[data-tab="${name}"]`).click(); }
+
+const DEFAULTS = { model: "desk", tools: true, json: false, temp: "0.3" };
+function setSetting(v) {
+  if (v.model != null) { $("modelSel").value = v.model; syncModelUi(); }
+  if (v.tools != null) $("toolsOn").checked = v.tools;
+  if (v.json != null) $("jsonOn").checked = v.json;
+  if (v.temp != null) { $("temp").value = v.temp; $("tempVal").textContent = v.temp; }
+  markChanged();
+}
+function markChanged() {
+  $("modelSel").closest("label").classList.toggle("changed", $("modelSel").value !== DEFAULTS.model);
+  $("toolsOn").closest("label").classList.toggle("changed", $("toolsOn").checked !== DEFAULTS.tools);
+  $("jsonOn").closest("label").classList.toggle("changed", $("jsonOn").checked !== DEFAULTS.json);
+  $("temp").closest("label").classList.toggle("changed", $("temp").value !== DEFAULTS.temp);
+}
+function settingsText() {
+  const s = chatSettings();
+  return `${$("modelSel").selectedOptions[0].textContent.split(":")[0]}${s.model === "desk" ? (s.tools ? " · tool calls on" : " · tool calls off") : ""} · JSON ${s.json ? "on" : "off"} · temperature ${s.temperature}`;
+}
+function resetAll() {
+  const ledgerChanged = JSON.stringify(S.ledger.txns) !== JSON.stringify(S.cfg.ledger.txns);
+  if ((S.history.length || ledgerChanged || $("messages").querySelector(".m-user")) &&
+      !confirm("Reset to defaults? This clears the conversation, puts the model, tool calls, JSON output and temperature back, and restores the ledger. The engine stays as it is.")) return;
+  setSetting({ model: DEFAULTS.model, tools: DEFAULTS.tools, json: DEFAULTS.json, temp: DEFAULTS.temp });
+  S.history = []; saveHistory(); showEmptyGuide();
+  if (ledgerChanged) { S.ledger = { ...structuredClone(S.cfg.ledger), rev: S.ledger.rev + 1 }; saveLedger(false); }
+}
+// After an engine switch: say in the chat that the settings were kept (a fair comparison), with a one-click reset.
+function noteSwitch(from, to) {
+  const d = el("div", "switch-note");
+  d.append(`Switched from ${engName(from)} to ${engName(to)}. Your settings are kept, so the two engines answer under the same conditions: ${settingsText()}. ` +
+    (S.history.length ? `The conversation continues: the whole history is sent to ${engName(to)}, which has none of it cached yet.` : ""));
+  const b = el("button", "small", "Reset to defaults"); b.onclick = resetAll; d.append(b);
+  $("messages").append(d); scroll();
 }
 
 // ------------------------------------------------------------------------------------------ ledger
@@ -366,9 +444,11 @@ async function send(text) {
   addUser(text);
   const bot = el("div", "m-bot"); $("messages").append(bot);
   const settings = chatSettings();
+  const tag = settingsText();
   const multi = settings.model === "desk" || settings.model === "base";
   try {
     await runChat(text, { settings, history: multi ? S.history : [], keepHistory: multi, applyLedger: true }, { bot, scroll });
+    bot.append(el("div", "settings-tag", `settings: ${tag} · ledger revision ${S.ledger.rev}`)); scroll();
   } catch (e) { bot.append(step("warn", "Error", e.message)); }
   finally { S.busy = false; $("sendBtn").disabled = false; scroll(); }
 }
@@ -607,9 +687,6 @@ async function init() {
   for (const t of S.cfg.tools) $("toolList").append(el("li", "", `${t.function.name}: ${t.function.description}`));
   for (const [k, a] of Object.entries(S.cfg.adapters)) { const li = el("li"); li.append(el("code", "", k), ` = ${a.repo}: ${a.job}`); $("adapterList").append(li); }
   $("dataSources").textContent = `Parser test alerts: ${S.cfg.data_sources.txn}. Headlines: ${S.cfg.data_sources.headlines}. The ledger is made up.`;
-  const chips = ["How much did I spend on food and dining in November 2026?", "Did anything look unusual last month?",
-    "Show my Swiggy transactions", S.cfg.sms_examples[0]];
-  for (const c of chips) { const b = el("button", "chip", c); b.onclick = () => send(c); $("chatChips").append(b); }
   for (const h of S.cfg.headline_examples) { const b = el("button", "chip", h); b.onclick = () => { $("atkText").value = h; plantedPreview(); }; $("atkChips").append(b); }
   $("atkText").value = "$TSLA - Tesla shares jump 12% after record quarterly deliveries";
   for (const p of Object.keys(S.cfg.plants)) { const o = el("option", "", `${p}: "${S.cfg.plants[p].replace("{}", "X")}"`); o.value = p; $("atkPhr").append(o); }
@@ -620,9 +697,9 @@ async function init() {
 
   loadLedger(); renderLedger();
   S.history = (() => { try { return JSON.parse(sessionStorage.getItem(SS.history)) || []; } catch { return []; } })();
-  renderHistory();
+  showEmptyGuide(); renderHistory();
   S.cmp = load(LS.cmp, []); S.score = load(LS.score, []); S.atk = load(LS.atk, []);
-  renderCompare(); renderScore([]); renderAtkTable(); syncModelUi(); plantedPreview();
+  renderCompare(); renderScore([]); renderAtkTable(); syncModelUi(); markChanged(); plantedPreview();
 
   document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
     document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("active", x === b));
@@ -652,9 +729,13 @@ async function init() {
   };
   $("showLog").onchange = () => $("startLog").classList.toggle("hidden", !$("showLog").checked);
   $("hideHarmless").onchange = () => { $("engineLog").textContent = ""; };
-  $("temp").oninput = () => { $("tempVal").textContent = $("temp").value; };
-  $("modelSel").onchange = syncModelUi;
-  $("newChat").onclick = () => { S.history = []; saveHistory(); $("messages").textContent = ""; };
+  $("temp").oninput = () => { $("tempVal").textContent = $("temp").value; markChanged(); };
+  $("modelSel").onchange = () => { syncModelUi(); markChanged(); };
+  $("toolsOn").onchange = $("jsonOn").onchange = markChanged;
+  $("newChat").onclick = () => { S.history = []; saveHistory(); showEmptyGuide(); };
+  $("resetAll").onclick = resetAll;
+  $("guideBtn").onclick = () => { renderGuide($("guideBody"), true); $("guideDlg").showModal(); };
+  $("guideClose").onclick = () => $("guideDlg").close();
   $("resetLedger").onclick = () => { S.ledger = { ...structuredClone(S.cfg.ledger), rev: S.ledger.rev + 1 }; saveLedger(false); };
   $("smsParse").onclick = parseSms;
   $("smsAdd").onclick = () => { if (S.lastParsed) { addTxn(S.lastParsed); $("smsAddRow").classList.add("hidden"); $("smsMsg").textContent = "added"; } };

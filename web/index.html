@@ -102,14 +102,12 @@
           <label class="check toggle"><input type="checkbox" id="jsonOn"> JSON output (schema)</label>
           <label>Temperature <input type="range" id="temp" min="0" max="1.5" step="0.1" value="0.3"><span id="tempVal">0.3</span></label>
           <button id="newChat">New conversation</button>
+          <button id="resetAll" title="Model, tool calls, JSON, temperature, conversation and ledger back to how they started (the engine is kept)">Reset to defaults</button>
+          <button id="guideBtn" class="small">Guide</button>
         </div>
         <p class="muted small" id="modelHint"></p>
         <div id="messages" class="messages">
-          <div class="empty" id="emptyHint">
-            <p>Ask about the ledger on the right, or paste a bank SMS. Try:</p>
-            <div id="chatChips"></div>
-            <p class="muted small">The first message starts the engine shown at the top (vLLM or SGLang) on your GPU.</p>
-          </div>
+          <div class="empty" id="emptyHint"></div>
         </div>
         <form id="chatForm" class="composer">
           <textarea id="chatInput" rows="2" placeholder="Message Money Desk… (Enter to send, Shift+Enter for a new line)"></textarea>
@@ -287,6 +285,11 @@
     </div>
   </section>
 </main>
+
+<dialog id="guideDlg">
+  <div class="row between"><h3>Guide: try this in order</h3><button id="guideClose">Close</button></div>
+  <div id="guideBody"></div>
+</dialog>
 
 <script src="/static/app.js"></script>
 </body>

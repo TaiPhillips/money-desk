@@ -40,3 +40,20 @@ table.grid { width: 100%; border-collapse: collapse; font-size: 13px; }
 .json-out.bad { border-color: var(--red); }
 .step.note { border-color: var(--green); }
 @media (max-width: 900px) { .pair { grid-template-columns: 1fr; } .statgrid { grid-template-columns: repeat(2, 1fr); } }
+
+/* guide (empty chat + Guide dialog), changed settings, settings tag on each reply */
+.guide { margin: 0; padding-left: 22px; color: var(--text); }
+.guide > li { margin: 0 0 12px; }
+.guide > li > b { display: block; }
+.guide .acts { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 4px 0 2px; }
+.guide .do { font-size: 13px; padding: 3px 10px; border-style: dashed; }
+.guide .look { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+.guide-intro { margin: 0 0 10px; }
+.guide-foot { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+label.changed { color: var(--amber); }
+label.changed select, label.changed input[type=range] { border-color: var(--amber); accent-color: var(--amber); }
+label.changed::after { content: "changed"; font-size: 11px; color: var(--amber); }
+.settings-tag { font-size: 12px; color: var(--muted); margin: 2px 0 0 2px; }
+.switch-note { border-left: 3px solid var(--accent); background: #11161d; border-radius: 0 6px 6px 0; padding: 6px 10px; margin: 10px 0; font-size: 13px; }
+.switch-note button { margin-left: 8px; }
+#guideBody { max-height: 75vh; overflow-y: auto; }
