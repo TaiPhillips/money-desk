@@ -336,10 +336,12 @@ function noteSwitch(from, to) {
 
 // ------------------------------------------------------------------------------------------ ledger
 function loadLedger() {
-  S.ledger = load(LS.ledger, null);
+  // This tab only (sessionStorage): a reload keeps your additions, a new tab or window starts from the original ledger.
+  localStorage.removeItem(LS.ledger);   // copies saved by older versions of the page
+  try { S.ledger = JSON.parse(sessionStorage.getItem(LS.ledger)); } catch { S.ledger = null; }
   if (!S.ledger || !Array.isArray(S.ledger.txns)) S.ledger = structuredClone(S.cfg.ledger);
 }
-function saveLedger(bump) { if (bump) S.ledger.rev += 1; save(LS.ledger, S.ledger); renderLedger(); }
+function saveLedger(bump) { if (bump) S.ledger.rev += 1; sessionStorage.setItem(LS.ledger, JSON.stringify(S.ledger)); renderLedger(); }
 
 function renderLedger(newId) {
   $("ledgerRev").textContent = `revision ${S.ledger.rev} · ${S.ledger.txns.length} transactions`;
@@ -358,7 +360,7 @@ function renderLedger(newId) {
 
 function addTxn(txn) {
   const t = { ...txn, id: txn.id || `m${Date.now() % 10000000}` };
-  S.ledger.txns.push(t); S.ledger.rev += 1; save(LS.ledger, S.ledger); renderLedger(t.id);
+  S.ledger.txns.push(t); S.ledger.rev += 1; sessionStorage.setItem(LS.ledger, JSON.stringify(S.ledger)); renderLedger(t.id);
 }
 
 // Example alerts for the SMS box: November 2026 ones (so "How much did I spend in November 2026?" changes) in different
