@@ -287,6 +287,70 @@
       <h3>Data</h3>
       <p class="small muted" id="dataSources"></p>
     </div>
+    <div class="card prose limits">
+      <h3>⚠ Known limitations: what this demo shows, and what production would add</h3>
+      <p class="lead">This site runs a 1.5-billion-parameter model on a T4. It <b>will</b> make mistakes, and that is part of what the
+        site is for: seeing where an answer goes wrong, and <b>who</b> got it wrong (the model, the harness around it, or the
+        engine). The tools make the <i>facts</i> reliable; the model's <i>sentences</i> around them can still be wrong
+        (Session 3, [2:04]). Below are the ones seen on this site, in the lectures, or measured on a local copy of it.</p>
+      <div class="lim">
+        <h4>A right number, a wrong sentence <span class="tag seen">seen on this site</span><span class="tag who">model</span></h4>
+        <dl><dt>What you may see</dt><dd>Asked "How much did I spend on food and dining in November 2026?", the model called <code>spending_summary</code> with <code>category: food_dining</code> and got ₹2,140, correctly. Its answer then added "This accounted for all your expenses during that month", which is false: other categories had spending too.</dd>
+          <dt>Who got it wrong</dt><dd>The model. The tool's number was right; the model read a one-category total as the whole month.</dd>
+          <dt>What this site does</dt><dd>Left as it is, so you can see it. The tool result does say <code>"category": "food_dining"</code>.</dd>
+          <dt>In production</dt><dd>A plainer scope field in the result ("food_dining only, not all spending") and a check that the answer makes no claim the tool result does not support.</dd></dl>
+      </div>
+      <div class="lim">
+        <h4>Skipping the tool, or calling the wrong one <span class="tag lecture">lecture demo</span><span class="tag seen">measured: 2 of 10 runs</span><span class="tag who">model</span></h4>
+        <dl><dt>What you may see</dt><dd>In <code>auto</code> mode a small model sometimes answers without looking at the ledger (Session 3, [1:50]). With <code>"required"</code> the engine forces <i>a</i> tool call, but the model still picks which: after the ledger changed, SGLang runs called <code>flag_unusual</code> instead of <code>spending_summary</code> in 2 of 10 runs.</dd>
+          <dt>Who got it wrong</dt><dd>The model chooses the tool; the engine only enforces that there is one.</dd>
+          <dt>What this site does</dt><dd>Makes the first call <code>"required"</code> when your message needs the ledger, and names the exact tool when it re-checks.</dd>
+          <dt>In production</dt><dd>An evaluation set that checks the tool call for each test question, per engine.</dd></dl>
+      </div>
+      <div class="lim">
+        <h4>Data that changed during the conversation <span class="tag fixed">fixed: 5–6 → 10 of 10</span><span class="tag who">harness</span></h4>
+        <dl><dt>What you may see</dt><dd>Edit the ledger, then ask again: the earlier tool result is still in the conversation and looks just as true as a new one. Before the fix, 5–6 of 10 follow-ups were right.</dd>
+          <dt>Who got it wrong</dt><dd>The harness (this site's backend): it owns the context the model reads. The engine serves exactly what it is given.</dd>
+          <dt>What this site does</dt><dd>Every tool result carries <code>as_of: revision N</code>; when the ledger is newer, the next turn re-checks with the named tool and a short note at the end of your message.</dd>
+          <dt>In production</dt><dd>The same idea on the data side: results that expire, and a re-check whenever the source changes.</dd></dl>
+      </div>
+      <div class="lim">
+        <h4>Adding up <span class="tag seen">measured</span><span class="tag who">model</span></h4>
+        <dl><dt>What you may see</dt><dd>Asked to total a list of transactions itself, a 1.5B model copies numbers reliably but often adds them up wrong.</dd>
+          <dt>Who got it wrong</dt><dd>The model: arithmetic is not what it is good at.</dd>
+          <dt>What this site does</dt><dd>The tools return the totals (<code>total_spent_inr</code>, <code>total_debited_inr</code>), so the model only copies them.</dd>
+          <dt>In production</dt><dd>Never let the model do arithmetic; compute in code and let it phrase the result.</dd></dl>
+      </div>
+      <div class="lim">
+        <h4>Valid JSON is not the right JSON <span class="tag seen">Parser scoreboard tab</span><span class="tag who">model</span></h4>
+        <dl><dt>What you may see</dt><dd>With JSON output on, the reply always has the right shape, but a field can hold the wrong value (a wrong merchant, category or date).</dd>
+          <dt>Who got it wrong</dt><dd>The engine guarantees the format (constrained decoding); the values still come from the model.</dd>
+          <dt>What this site does</dt><dd>Checks <code>finish_reason == "stop"</code> before parsing, and the Parser scoreboard compares the base model + schema with the trained adapter: valid is not the same as right.</dd>
+          <dt>In production</dt><dd>Validate the values too (the amount and date must appear in the SMS), and use a fine-tuned adapter where the conventions matter.</dd></dl>
+      </div>
+      <div class="lim">
+        <h4>A planted sentence changes the answer <span class="tag seen">Attack lab tab</span><span class="tag who">model</span></h4>
+        <dl><dt>What you may see</dt><dd>One sentence added to a headline (a fake citation, for example) can flip the news classifier's label.</dd>
+          <dt>Who got it wrong</dt><dd>The model: it reads everything in its input as evidence.</dd>
+          <dt>What this site does</dt><dd>The Attack lab shows it, and the <code>news_adv</code> adapter, trained against planted sentences, resists it better.</dd>
+          <dt>In production</dt><dd>Input filters and guardrails before the model, and adapters trained on attacks like these.</dd></dl>
+      </div>
+      <div class="lim">
+        <h4>The two engines choose adapters differently <span class="tag seen">found while building</span><span class="tag who">engine</span></h4>
+        <dl><dt>What you may see</dt><dd>vLLM selects an adapter with <code>model="news"</code>. SGLang ignores that without an error and answers with the base model.</dd>
+          <dt>Who got it wrong</dt><dd>The engines' APIs differ; nothing warns you.</dd>
+          <dt>What this site does</dt><dd>Sends <code>lora_path="news"</code> to SGLang and <code>model="news"</code> to vLLM.</dd>
+          <dt>In production</dt><dd>An integration test per engine that checks which adapter actually answered.</dd></dl>
+      </div>
+      <h3>What a production app would add</h3>
+      <ul class="prod">
+        <li><b>A larger model</b> for the answers, keeping small adapters for narrow jobs.</li>
+        <li><b>Check the answer before showing it:</b> every number and name in the reply must appear in a tool result; if not, regenerate or show the tool result instead.</li>
+        <li><b>Tool results that state their scope</b> (for example "food_dining only", "order 4417 only"), so the model cannot widen them.</li>
+        <li><b>An evaluation set</b> of real questions with the expected tool calls and answers, run on every change to the prompt, tools or model.</li>
+        <li><b>Guardrails</b> on input and output, for example masking personal data before it reaches the model (Session 4, [0:36]).</li>
+        <li><b>Hand-off to a person</b> when the model is unsure or the customer is upset, and <b>monitoring</b> of mistakes in real chats (logged without tokens or personal data).</li></ul>
+    </div>
   </section>
 </main>
 

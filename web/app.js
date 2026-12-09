@@ -247,7 +247,7 @@ function guideSteps() {
 
 const SGKEY = 'md.sg';
 const INTRO = 'Ask about the ledger on the right or paste a bank SMS, or use the suggested prompts below: seven steps, each showing one feature (tool calls, JSON output, temperature, an adapter, vLLM vs SGLang).';
-const FOOT = 'Reset to defaults puts the model, tool calls, JSON output, temperature, conversation, ledger and these steps back to how they started; the engine stays as it is.';
+const FOOT = 'A 1.5B model will make mistakes: How it works → Known limitations lists the ones seen so far. Reset to defaults puts the model, tool calls, JSON output, temperature, conversation, ledger and these steps back to how they started; the engine stays as it is.';
 // The suggestions strip between the chat and the message box. Collapsed: every step's options as short buttons.
 // Expanded: the same steps with what to look for. A step is ticked once one of its options is used.
 const SG = { open: localStorage.getItem(SGKEY + ".open") === "1",
