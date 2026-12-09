@@ -228,40 +228,69 @@ async function chooseEngine(key) {
 function guideSteps() {
   const q = "How much did I spend on food and dining in November 2026?";
   return [
-    { title: "A tool call", acts: [{ send: q }],
+    { title: "A tool call", acts: [{ send: q, short: "Ask: food spend, Nov 2026" }],
       look: "The first message starts the engine shown at the top (3–4 minutes, longer the very first time). Look for the amber step: the model calls spending_summary, the backend runs it on the ledger on the right, and the answer uses its total." },
-    { title: "Tool calls off", acts: [{ label: "Turn tool calls off", run: () => setSetting({ tools: false }) }, { send: q }],
+    { title: "Tool calls off", acts: [{ label: "Turn tool calls off", short: "Tools off", run: () => setSetting({ tools: false }) }, { send: q, short: "Ask again" }],
       look: "Same question, no tools: the model cannot see your ledger, so it says so or guesses. Compare with step 1." },
-    { title: "JSON output", acts: [{ label: "Tool calls on, JSON output on", run: () => setSetting({ tools: true, json: true }) }, { send: "Show my Swiggy transactions" }],
+    { title: "JSON output", acts: [{ label: "Tool calls on, JSON output on", short: "Tools on + JSON on", run: () => setSetting({ tools: true, json: true }) }, { send: "Show my Swiggy transactions", short: "Ask: Swiggy transactions" }],
       look: "The tools run first; then the final answer is generated under a JSON schema (answer, amount_inr, category). The box below it checks the JSON, and finish=stop shows it was not cut short." },
-    { title: "Temperature", acts: [{ label: "JSON off, temperature 1.2", run: () => setSetting({ json: false, temp: "1.2" }) }, { send: "Did anything look unusual last month?" }, { label: "Temperature 0", run: () => setSetting({ temp: "0" }) }],
+    { title: "Temperature", acts: [{ label: "JSON off, temperature 1.2", short: "JSON off, temp 1.2", run: () => setSetting({ json: false, temp: "1.2" }) }, { send: "Did anything look unusual last month?", short: "Ask: anything unusual?" }, { label: "Temperature 0", short: "Temp 0", run: () => setSetting({ temp: "0" }) }],
       look: "Send the question twice at 1.2: the wording changes. At 0 the model always takes the most likely token, so repeats are (almost always) the same." },
-    { title: "A bank SMS → the txn adapter", acts: [{ label: "Use the txn adapter", run: () => setSetting({ model: "txn" }) }, { send: S.cfg.sms_examples[0] }],
+    { title: "A bank SMS → the txn adapter", acts: [{ label: "Use the txn adapter", short: "Use txn adapter", run: () => setSetting({ model: "txn" }) }, { send: S.cfg.sms_examples[0], short: "Send a bank SMS" }],
       look: "A LoRA adapter on the same base model turns one bank alert into 9-field JSON, and the transaction is added to your ledger." },
-    { title: "vLLM vs SGLang, measured the same way", acts: [{ label: "Open vLLM vs SGLang", run: () => openTab("compare") }],
+    { title: "vLLM vs SGLang, measured the same way", acts: [{ label: "Open vLLM vs SGLang", short: "Open vLLM vs SGLang", run: () => openTab("compare") }],
       look: "Run the same prompt and settings on both engines: TTFT, ITL, tok/s and latency are measured in this site's backend while the reply streams, identically for both. Switching stops one engine and starts the other (3–4 min). You can also switch with the vLLM | SGLang buttons at the top." },
-    { title: "Stop the GPU", acts: [{ label: "Open GPU & settings", run: () => openTab("gpu") }],
+    { title: "Stop the GPU", acts: [{ label: "Open GPU & settings", short: "Open GPU & settings", run: () => openTab("gpu") }],
       look: "Press Stop GPU at the top when you are done. If you forget, it stops itself after the idle time chosen on that tab." },
   ];
 }
 
-function renderGuide(box, inDialog) {
-  box.textContent = "";
-  if (!inDialog) box.append(el("p", "guide-intro", "Ask about the ledger on the right, paste a bank SMS, or try this in order:"));
-  const ol = el("ol", "guide");
-  for (const g of guideSteps()) {
-    const li = el("li"); li.append(el("b", "", g.title));
-    const acts = el("div", "acts");
-    for (const a of g.acts) {
-      const b = a.send ? el("button", "chip", a.send) : el("button", "do", a.label);
-      b.onclick = () => { if (inDialog) $("guideDlg").close(); if (a.send) send(a.send); else a.run(); };
-      acts.append(b);
-    }
-    li.append(acts, el("p", "look", g.look)); ol.append(li);
-  }
-  box.append(ol, el("p", "guide-foot", "Reset to defaults puts the model, tool calls, JSON output, temperature, conversation and ledger back to how they started; the engine stays as it is. 💡 Suggested prompts (beside Send) reopens this list."));
+const SGKEY = 'md.sg';
+const INTRO = 'Ask about the ledger on the right or paste a bank SMS, or use the suggested prompts below: seven steps, each showing one feature (tool calls, JSON output, temperature, an adapter, vLLM vs SGLang).';
+const FOOT = 'Reset to defaults puts the model, tool calls, JSON output, temperature, conversation, ledger and these steps back to how they started; the engine stays as it is.';
+// The suggestions strip between the chat and the message box. Collapsed: every step's options as short buttons.
+// Expanded: the same steps with what to look for. A step is ticked once one of its options is used.
+const SG = { open: localStorage.getItem(SGKEY + ".open") === "1",
+  done: new Set((() => { try { return JSON.parse(sessionStorage.getItem(SGKEY + ".done")) || []; } catch { return []; } })()) };
+function sgSave() { localStorage.setItem(SGKEY + ".open", SG.open ? "1" : "0"); sessionStorage.setItem(SGKEY + ".done", JSON.stringify([...SG.done])); }
+function runAct(a, i) { SG.done.add(i); sgSave(); renderStrip(); if (a.send) send(a.send); else a.run(); }
+function actButton(a, i, short) {
+  const b = a.send ? el("button", "chip", short ? a.short : a.send) : el("button", "do", short ? a.short : a.label);
+  b.type = "button"; b.title = a.send || a.label; b.onclick = () => runAct(a, i); return b;
 }
-function showEmptyGuide() { const d = el("div", "empty"); d.id = "emptyHint"; $("messages").textContent = ""; $("messages").append(d); renderGuide(d, false); }
+function renderStrip() {
+  const steps = guideSteps(), next = steps.findIndex((_, i) => !SG.done.has(i));
+  $("sgProgress").textContent = next < 0 ? `all ${steps.length} steps tried ✓` :
+    `${SG.done.size} of ${steps.length} tried · next: ${next + 1}. ${steps[next].title}`;
+  $("sgToggle").textContent = SG.open ? "Hide explanations ▴" : "Show explanations ▾";
+  document.body.classList.toggle("sg-open", SG.open);
+  const body = $("sgBody"); body.textContent = "";
+  if (!SG.open) {
+    const flow = el("div", "sg-flow");
+    steps.forEach((g, i) => {
+      const grp = el("div", "sg-step" + (SG.done.has(i) ? " done" : "") + (i === next ? " next" : ""));
+      grp.title = `${i + 1}. ${g.title}`;
+      grp.append(el("span", "sg-num", SG.done.has(i) ? "✓" : String(i + 1)));
+      for (const a of g.acts) grp.append(actButton(a, i, true));
+      flow.append(grp);
+    });
+    body.append(flow);
+  } else {
+    const ol = el("ol", "guide");
+    steps.forEach((g, i) => {
+      const li = el("li", (SG.done.has(i) ? "done" : "") + (i === next ? " next" : ""));
+      li.append(el("b", "", g.title));
+      const acts = el("div", "acts"); for (const a of g.acts) acts.append(actButton(a, i, false));
+      li.append(acts, el("p", "look", g.look)); ol.append(li);
+    });
+    body.append(ol, el("p", "guide-foot", FOOT));
+  }
+}
+function showEmptyGuide() {
+  const d = el("div", "empty"); d.id = "emptyHint";
+  d.append(el("p", "", INTRO), el("p", "muted small", "Show explanations (below, on the right) says what each one demonstrates and what to look for."));
+  $("messages").textContent = ""; $("messages").append(d);
+}
 function openTab(name) { document.querySelector(`.tabs button[data-tab="${name}"]`).click(); }
 
 const DEFAULTS = { model: "desk", tools: true, json: false, temp: "0.3" };
@@ -287,7 +316,7 @@ function resetAll() {
   if ((S.history.length || ledgerChanged || $("messages").querySelector(".m-user")) &&
       !confirm("Reset to defaults? This clears the conversation, puts the model, tool calls, JSON output and temperature back, and restores the ledger. The engine stays as it is.")) return;
   setSetting({ model: DEFAULTS.model, tools: DEFAULTS.tools, json: DEFAULTS.json, temp: DEFAULTS.temp });
-  S.history = []; saveHistory(); showEmptyGuide();
+  S.history = []; saveHistory(); showEmptyGuide(); SG.done.clear(); sgSave(); renderStrip();
   if (ledgerChanged) { S.ledger = { ...structuredClone(S.cfg.ledger), rev: S.ledger.rev + 1 }; saveLedger(false); }
 }
 // After an engine switch: say in the chat that the settings were kept (a fair comparison), with a one-click reset.
@@ -697,7 +726,7 @@ async function init() {
 
   loadLedger(); renderLedger();
   S.history = (() => { try { return JSON.parse(sessionStorage.getItem(SS.history)) || []; } catch { return []; } })();
-  showEmptyGuide(); renderHistory();
+  showEmptyGuide(); renderHistory(); renderStrip();
   S.cmp = load(LS.cmp, []); S.score = load(LS.score, []); S.atk = load(LS.atk, []);
   renderCompare(); renderScore([]); renderAtkTable(); syncModelUi(); markChanged(); plantedPreview();
 
@@ -734,8 +763,7 @@ async function init() {
   $("toolsOn").onchange = $("jsonOn").onchange = markChanged;
   $("newChat").onclick = () => { S.history = []; saveHistory(); showEmptyGuide(); };
   $("resetAll").onclick = resetAll;
-  $("guideBtn").onclick = () => { renderGuide($("guideBody"), true); $("guideDlg").showModal(); };
-  $("guideClose").onclick = () => $("guideDlg").close();
+  $("sgToggle").onclick = () => { SG.open = !SG.open; sgSave(); renderStrip(); };
   $("resetLedger").onclick = () => { S.ledger = { ...structuredClone(S.cfg.ledger), rev: S.ledger.rev + 1 }; saveLedger(false); };
   $("smsParse").onclick = parseSms;
   $("smsAdd").onclick = () => { if (S.lastParsed) { addTxn(S.lastParsed); $("smsAddRow").classList.add("hidden"); $("smsMsg").textContent = "added"; } };
