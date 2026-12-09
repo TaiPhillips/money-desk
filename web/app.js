@@ -259,7 +259,7 @@ function renderGuide(box, inDialog) {
     }
     li.append(acts, el("p", "look", g.look)); ol.append(li);
   }
-  box.append(ol, el("p", "guide-foot", "Reset to defaults puts the model, tool calls, JSON output, temperature, conversation and ledger back to how they started; the engine stays as it is. Guide reopens this list."));
+  box.append(ol, el("p", "guide-foot", "Reset to defaults puts the model, tool calls, JSON output, temperature, conversation and ledger back to how they started; the engine stays as it is. 💡 Suggested prompts (beside Send) reopens this list."));
 }
 function showEmptyGuide() { const d = el("div", "empty"); d.id = "emptyHint"; $("messages").textContent = ""; $("messages").append(d); renderGuide(d, false); }
 function openTab(name) { document.querySelector(`.tabs button[data-tab="${name}"]`).click(); }
