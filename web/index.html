@@ -320,6 +320,13 @@
           <dt>In production</dt><dd>The same idea on the data side: results that expire, and a re-check whenever the source changes.</dd></dl>
       </div>
       <div class="lim">
+        <h4>Re-checking with the wrong tool <span class="tag fixed">fixed</span><span class="tag seen">found by the guided steps</span><span class="tag who">harness</span></h4>
+        <dl><dt>What you may see</dt><dd>Following the suggested steps in order: after "Did anything look unusual?" the ledger changed, and the next question ("How much did I spend in November 2026?") was forced to <code>flag_unusual</code>, the last tool used. The model then gave the median debit (₹1,735) as the month's spending.</dd>
+          <dt>Who got it wrong</dt><dd>The harness: it named the most recent tool instead of the one the question needs.</dd>
+          <dt>What this site does</dt><dd>The re-check now picks the tool from the question (spending, unusual, transactions); only a vague question ("and now?") reuses the last tool.</dd>
+          <dt>In production</dt><dd>Route on the question, test multi-step conversations, not only single questions.</dd></dl>
+      </div>
+      <div class="lim">
         <h4>A tool's own output misleading the model <span class="tag fixed">fixed</span><span class="tag seen">found while building</span><span class="tag who">harness</span></h4>
         <dl><dt>What you may see</dt><dd>After a transaction was added, the model asked <code>spending_summary</code> for
             <code>category: "all"</code>, copied from the earlier result, which says <code>"category": "all"</code> when no filter was

@@ -165,6 +165,20 @@ class TestTools(unittest.TestCase):
         self.assertEqual(money._policy("And now?", True, hist, led)[0], "auto")
         self.assertEqual(money.context_note(hist, led), "")
 
+    def test_recheck_names_the_tool_the_question_needs(self):
+        """Seen in the guided steps: after "anything unusual?" the ledger changed and a spending question was forced to
+        flag_unusual. The question decides; only a vague one falls back to the last tool (never add_from_sms)."""
+        led = json.loads(json.dumps(money.DEFAULT_LEDGER)); led["rev"] = 3
+        def hist(tool):
+            return [{"role": "assistant", "tool_calls": [{"id": "c1", "type": "function", "function": {"name": tool, "arguments": "{}"}}]},
+                    {"role": "tool", "tool_call_id": "c1", "content": json.dumps({"as_of": "revision 2"})}]
+        name = lambda q, last: money._policy(q, True, hist(last), led)[2]
+        self.assertEqual(name("How much did I spend in November 2026?", "flag_unusual"), "spending_summary")
+        self.assertEqual(name("Did anything look unusual last month?", "spending_summary"), "flag_unusual")
+        self.assertEqual(name("Show my Swiggy transactions", "spending_summary"), "find_transactions")
+        self.assertEqual(name("And now?", "find_transactions"), "find_transactions")
+        self.assertEqual(len(money._policy("And now?", True, hist("add_from_sms"), led)), 2)   # plain "required"
+
     def test_find_transactions_returns_totals(self):
         """The tool adds the rows up, so the model copies a total instead of computing one."""
         r = self.run_tool("find_transactions", {"counterparty": "Swiggy"})

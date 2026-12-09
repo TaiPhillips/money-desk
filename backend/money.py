@@ -343,6 +343,25 @@ def last_tool(history: list[dict]) -> str | None:
     return None
 
 
+# Which ledger tool a question needs, from its words. Used when the ledger changed and a lookup is forced: naming the
+# most recent tool is wrong when the question changed (seen: after "anything unusual?", a spending question was forced
+# to flag_unusual and the answer quoted the median debit as the month's spending).
+TOOL_WORDS = [("flag_unusual", r"unusual|duplicat|twice|suspicious|odd|strange|fraud"),
+              ("spending_summary", r"how much|spen[dt]|total|summary|budget|cost"),
+              ("find_transactions", r"\b(show|list|find|which|what)\b.*\b(transactions?|payments?|charges?|debits?|credits?)\b|\btransactions?\b")]
+
+
+def tool_for_question(text: str, history: list[dict]) -> str | None:
+    """The tool for a forced re-check: the one the question asks for; for a vague question ("and now?") the most recent
+    lookup tool. Never add_from_sms (it adds a transaction, it does not look anything up)."""
+    low = text.lower()
+    for name, pat in TOOL_WORDS:
+        if re.search(pat, low):
+            return name
+    last = last_tool(history)
+    return last if last and last != "add_from_sms" else None
+
+
 def choice_for(policy: tuple) -> str | dict:
     return {"type": "function", "function": {"name": policy[2]}} if len(policy) > 2 else "required"
 
@@ -362,7 +381,7 @@ def _policy(text: str, tools_on: bool, history: list[dict] = (), ledger: dict | 
     if seen is not None and ledger and seen < ledger.get("rev", 0):
         # Name the tool whose result went stale: with plain "required" the engine forces a tool call but the model
         # still picks the name (measured on SGLang: flag_unusual in 2 of 10 runs; named: 0 of 10).
-        name = last_tool(history)
+        name = tool_for_question(text, history)
         reason = f"the ledger changed since the last lookup (revision {seen} -> {ledger['rev']}): look again"
         return ("required", reason + f" with {name}", name) if name else ("required", reason)
     return "auto", "the model decides whether it needs the ledger"
