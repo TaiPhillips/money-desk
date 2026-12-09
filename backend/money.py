@@ -330,6 +330,24 @@ def seen_revision(history: list[dict]) -> int | None:
     return max(revs, default=None)
 
 
+def last_tool(history: list[dict]) -> str | None:
+    """The name of the most recent tool call in the conversation."""
+    for m in reversed(history):
+        for c in reversed(m.get("tool_calls") or []):
+            name = (c.get("function") or {}).get("name") or c.get("name")
+            if name:
+                return name
+    return None
+
+
+def choice_for(policy: tuple) -> str | dict:
+    return {"type": "function", "function": {"name": policy[2]}} if len(policy) > 2 else "required"
+
+
+def choice_label(choice) -> str | None:
+    return f"{choice['function']['name']} (named)" if isinstance(choice, dict) else choice
+
+
 def _policy(text: str, tools_on: bool, history: list[dict] = (), ledger: dict | None = None) -> tuple[str, str]:
     """Data that changes during a conversation (Session 4 [02:01]): when the ledger has a newer revision than the last
     tool result in the history, that result is stale, so a lookup is forced even if the message is vague ("and now?")."""
@@ -339,7 +357,11 @@ def _policy(text: str, tools_on: bool, history: list[dict] = (), ledger: dict | 
         return "required", "the message looks like a bank alert: it must be added with add_from_sms"
     seen = seen_revision(history)
     if seen is not None and ledger and seen < ledger.get("rev", 0):
-        return "required", f"the ledger changed since the last lookup (revision {seen} -> {ledger['rev']}): look again"
+        # Name the tool whose result went stale: with plain "required" the engine forces a tool call but the model
+        # still picks the name (measured on SGLang: flag_unusual in 2 of 10 runs; named: 0 of 10).
+        name = last_tool(history)
+        reason = f"the ledger changed since the last lookup (revision {seen} -> {ledger['rev']}): look again"
+        return ("required", reason + f" with {name}", name) if name else ("required", reason)
     return "auto", "the model decides whether it needs the ledger"
 
 
@@ -380,7 +402,8 @@ def chat_turn(handle, history: list[dict], text: str, ledger: dict, emit: Emit, 
     policy = _policy(text, tools_on, history, ledger)
     note = context_note(history, ledger) if tools_on else ""
     if tools_on:
-        emit({"type": "policy", "tool_choice": policy[0], "reason": policy[1]})
+        emit({"type": "policy", "tool_choice": choice_label(choice_for(policy)) if policy[0] == "required" else policy[0],
+              "reason": policy[1]})
     system = [{"role": "system", "content": SYSTEM_PROMPT}] if model == "desk" else []
     new: list[dict] = [{"role": "user", "content": text}]
     sms_parser = lambda s: parse_sms(handle, s, use_adapter=True, schema=True)  # noqa: E731
@@ -395,15 +418,15 @@ def chat_turn(handle, history: list[dict], text: str, ledger: dict, emit: Emit, 
             choice = None
         elif tools_on:
             kw["tools"] = TOOLS
-            choice = ("required" if rnd == 0 and policy[0] == "required" else
+            choice = (choice_for(policy) if rnd == 0 and policy[0] == "required" else
                       "none" if rnd >= MAX_TOOL_ROUNDS else "auto")
             kw["tool_choice"] = choice
         else:
             choice = None
-        emit({"type": "stage", "round": rnd + 1, "tool_choice": choice, "json_schema": json_pass})
+        emit({"type": "stage", "round": rnd + 1, "tool_choice": choice_label(choice), "json_schema": json_pass})
         content, calls, m = stream_call(oai, emit, "main", **kw)
         calls = [c for c in calls if c["name"]]
-        emit({"type": "metrics", "lane": "main", "model": "base", "round": rnd + 1, "tool_choice": choice,
+        emit({"type": "metrics", "lane": "main", "model": "base", "round": rnd + 1, "tool_choice": choice_label(choice),
               "json_schema": json_pass, **m})
 
         if not calls and "<tool_call>" in content and tools_on:

@@ -147,6 +147,10 @@ class TestTools(unittest.TestCase):
         led = json.loads(json.dumps(money.DEFAULT_LEDGER)); led["rev"] = 2
         p = money._policy("And now?", True, hist, led)
         self.assertEqual(p[0], "required")
+        named = [{"role": "assistant", "tool_calls": [{"id": "c1", "type": "function",
+                  "function": {"name": "find_transactions", "arguments": "{}"}}]}] + hist
+        self.assertEqual(money.choice_for(money._policy("And now?", True, named, led)),
+                         {"type": "function", "function": {"name": "find_transactions"}})   # the stale tool is named
         self.assertIn("now revision 2", money.context_note(hist, led))
         led["rev"] = 1
         self.assertEqual(money._policy("And now?", True, hist, led)[0], "auto")
