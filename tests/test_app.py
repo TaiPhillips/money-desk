@@ -325,6 +325,9 @@ class TestApi(unittest.TestCase):
         self.assertIsNone(money.answer_category([call({"month": "2026-11"})]))
         self.assertIsNone(money.answer_category([call({"month": "2026-11", "category": "all"})]))
         self.assertIsNone(money.answer_category([{"role": "user", "content": "hi"}]))
+        find = {"role": "assistant", "tool_calls": [{"id": "f", "type": "function", "function": {
+            "name": "find_transactions", "arguments": json.dumps({"counterparty": "Swiggy", "category": "food_dining"})}}]}
+        self.assertEqual(money.answer_category([find]), "food_dining")         # seen in the A6 guide build
 
     def test_tools_off_means_no_tool_call(self):
         h, _ = self.connect("ak-notools111")

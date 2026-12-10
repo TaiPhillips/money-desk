@@ -60,10 +60,11 @@ ANSWER_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["
 
 
 def answer_category(new: list[dict]) -> str | None:
-    """The category this turn's spending_summary call actually asked about, or None (no filter, "all", or no call)."""
+    """The category this turn's latest ledger lookup (spending_summary or find_transactions) was filtered by, or None
+    (no filter, "all", or no lookup)."""
     for m in reversed(new):
         for tc in reversed(m.get("tool_calls") or []):
-            if tc["function"]["name"] == "spending_summary":
+            if tc["function"]["name"] in ("spending_summary", "find_transactions"):
                 try:
                     c = json.loads(tc["function"]["arguments"] or "{}").get("category")
                 except (json.JSONDecodeError, AttributeError):
