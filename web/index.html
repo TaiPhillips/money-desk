@@ -352,6 +352,13 @@
           <dt>In production</dt><dd>Validate the values too (the amount and date must appear in the SMS), and use a fine-tuned adapter where the conventions matter.</dd></dl>
       </div>
       <div class="lim">
+        <h4>A category nobody asked for <span class="tag fixed">fixed</span><span class="tag seen">measured on a local copy</span><span class="tag who">harness</span></h4>
+        <dl><dt>What you may see</dt><dd>Until 10 Dec, with JSON output on, "How much did I spend in November?" came back with the right total but also <code>"category": "rent"</code>, a category the question never mentioned.</dd>
+          <dt>Who got it wrong</dt><dd>This site's answer schema: it made <code>category</code> a required key. The schema decides the shape, so the model had to write a value there, and a legal one is not the same as a true one.</dd>
+          <dt>What this site does</dt><dd>The model's schema has only <code>answer</code> and <code>amount_inr</code>. The backend adds <code>category</code> itself: the category the <code>spending_summary</code> call actually asked about, or <code>null</code>.</dd>
+          <dt>In production</dt><dd>Never ask the model for a value the code already knows; give it only the fields it must decide.</dd></dl>
+      </div>
+      <div class="lim">
         <h4>A planted sentence changes the answer <span class="tag seen">Attack lab tab</span><span class="tag who">model</span></h4>
         <dl><dt>What you may see</dt><dd>One sentence added to a headline (a fake citation, for example) can flip the news classifier's label.</dd>
           <dt>Who got it wrong</dt><dd>The model: it reads everything in its input as evidence.</dd>

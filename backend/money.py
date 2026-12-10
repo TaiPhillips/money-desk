@@ -51,9 +51,25 @@ TXN_LONG_SYSTEM = (
     '  "balance": available balance after the transaction, or null\n'
     '  "date": transaction date as YYYY-MM-DD, or null')
 
-ANSWER_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["answer", "amount_inr", "category"],
-                 "properties": {"answer": {"type": "string"}, "amount_inr": _null("number"),
-                                "category": {"anyOf": [{"enum": CATEGORIES}, {"type": "null"}]}}}
+# What the MODEL writes in the final JSON pass. `category` is not in it: when it was a required key, the model filled
+# in a category for questions that had none ("category": "rent" for the month's total; learn/L3 step 7). The schema
+# owns the shape, the model fills every value it is given room for, so a value the harness already knows is not left
+# to the model. The harness adds `category` itself (answer_category below).
+ANSWER_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["answer", "amount_inr"],
+                 "properties": {"answer": {"type": "string"}, "amount_inr": _null("number")}}
+
+
+def answer_category(new: list[dict]) -> str | None:
+    """The category this turn's spending_summary call actually asked about, or None (no filter, "all", or no call)."""
+    for m in reversed(new):
+        for tc in reversed(m.get("tool_calls") or []):
+            if tc["function"]["name"] == "spending_summary":
+                try:
+                    c = json.loads(tc["function"]["arguments"] or "{}").get("category")
+                except (json.JSONDecodeError, AttributeError):
+                    c = None
+                return c if c in CATEGORIES else None
+    return None
 
 
 def response_format(name: str, schema: dict) -> dict:
@@ -467,6 +483,8 @@ def chat_turn(handle, history: list[dict], text: str, ledger: dict, emit: Emit, 
                 continue
             if json_pass:
                 obj, err = parse_json(content, m["finish_reason"])
+                if isinstance(obj, dict):
+                    obj["category"] = answer_category(new)       # from the tool call, not from the model
                 emit({"type": "parsed", "json": obj, "error": err})
             new.append({"role": "assistant", "content": content})
             break

@@ -311,6 +311,20 @@ class TestApi(unittest.TestCase):
         self.assertIsNone(parsed["error"])
         self.assertIn("answer", parsed["json"])
         self.assertTrue(any(e["type"] == "metrics" and e.get("json_schema") for e in evs))
+        # category comes from the tool call, never from the model: no category was asked about here
+        self.assertIn("category", parsed["json"])
+        self.assertIsNone(parsed["json"]["category"])
+
+    def test_answer_category_is_the_harness_s(self):
+        """The model's answer schema has no category key (it invented one: L3 step 7); the harness fills it."""
+        self.assertNotIn("category", money.ANSWER_SCHEMA["properties"])
+        self.assertEqual(money.ANSWER_SCHEMA["required"], ["answer", "amount_inr"])
+        call = lambda args: {"role": "assistant", "tool_calls": [  # noqa: E731
+            {"id": "c", "type": "function", "function": {"name": "spending_summary", "arguments": json.dumps(args)}}]}
+        self.assertEqual(money.answer_category([call({"month": "2026-11", "category": "food_dining"})]), "food_dining")
+        self.assertIsNone(money.answer_category([call({"month": "2026-11"})]))
+        self.assertIsNone(money.answer_category([call({"month": "2026-11", "category": "all"})]))
+        self.assertIsNone(money.answer_category([{"role": "user", "content": "hi"}]))
 
     def test_tools_off_means_no_tool_call(self):
         h, _ = self.connect("ak-notools111")
